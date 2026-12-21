@@ -1,0 +1,7 @@
+name = "service-ticket-triage-ai"
+main = "src/index.ts"
+compatibility_date = "2026-12-01"
+
+# The UI is embedded in the Worker, so there are no static assets to configure.
+# No secrets are required: Demo Mode runs with no API key, and BYOK keys are
+# supplied per request by the visitor and never stored.
