@@ -1,0 +1,32 @@
+[
+  {
+    "id": "skid-steer-hydraulic-leak",
+    "title": "Skid steer: hydraulic cylinder leaking, machine down",
+    "channel": "Phone message transcribed by dispatcher",
+    "text": "Hi, this is Mike with Red Cedar Contracting. Our skid steer (unit SS-214, about 1,850 hrs) is DOWN at the Cedar Hollow jobsite. The left lift cylinder is leaking hydraulic oil from the rod end, there's a puddle under the machine and the lift arms won't hold. We need someone out today if at all possible, the crew is sitting idle. Please call me back ASAP. thanks"
+  },
+  {
+    "id": "generator-alternator-failure",
+    "title": "Standby generator: failed weekly exercise, not charging",
+    "channel": "Customer portal message",
+    "text": "Subject: Generator problem\n\nHello service team,\nOur 150 kW standby generator at the Riverside Cold Storage facility failed its weekly exercise run this morning. The controller shows a 'battery charging alternator failure' alarm and battery voltage dropped to 11.8V. The unit is not currently needed for an outage but we are worried it won't start if the power goes out. Can a technician look at the alternator and charging system this week? Serial on the nameplate is GEN-150-88xxx (last digits worn off)."
+  },
+  {
+    "id": "backordered-seal-kit-quote",
+    "title": "Parts quote: excavator boom cylinder seal kit, backordered",
+    "channel": "Email to parts counter",
+    "text": "good afternoon, looking for a price and availability on a boom cylinder seal kit for a 20-ton excavator, model EX-220. last time we ordered it from you it was part SK-7781 I think but not 100% sure. need qty 2. also heard these were backordered - whats the lead time? need quote by friday if possible. thx, Dana - Harbor Point Rentals"
+  },
+  {
+    "id": "warranty-claim-inquiry",
+    "title": "Warranty inquiry: compact track loader final drive",
+    "channel": "Email to customer support",
+    "text": "To whom it may concern,\n\nWe purchased a compact track loader (CTL-75) in March of this year and it has roughly 410 hours on it. Over the last two weeks the right-hand final drive has started making a grinding noise and the machine pulls to the right. The dealer who sold it to us said it should still be under the standard warranty. Can you confirm whether this would be covered, and what information you need from us to open a warranty claim?\n\nRegards,\nLuis, Northline Aggregates"
+  },
+  {
+    "id": "pm-schedule-request",
+    "title": "Preventive maintenance schedule request: forklift fleet",
+    "channel": "Email to service coordinator",
+    "text": "Hi there,\n\nWe run a fleet of 6 warehouse forklifts (mixed 5,000 lb cushion tire units) and want to set up a preventive maintenance schedule for next year. Could you send over your recommended PM intervals (250 / 500 / 1,000 hour services), what is included at each interval, and pricing for a fleet maintenance agreement? We'd prefer visits during second shift if possible.\n\nThanks,\nPriya, Summit Distribution Center"
+  }
+]
