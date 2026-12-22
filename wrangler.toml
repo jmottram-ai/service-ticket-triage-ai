@@ -2,6 +2,9 @@ name = "service-ticket-triage-ai"
 main = "src/index.ts"
 compatibility_date = "2026-12-01"
 
+# Keep the existing workers.dev URL live alongside the custom domain.
+workers_dev = true
+
 # The UI is embedded in the Worker.
 # No secrets are required: Demo Mode runs with no API key, and BYOK keys are
 # supplied per request by the visitor and never stored.
@@ -15,6 +18,3 @@ directory = "./public"
 [[routes]]
 pattern = "triage.jmottram-ai.com"
 custom_domain = true
-
-# Keep the existing workers.dev URL live alongside the custom domain.
-workers_dev = true
