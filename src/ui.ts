@@ -26,7 +26,9 @@ export const UI_HTML = String.raw`<!doctype html>
 :root{--bg:#f4f6f8;--card:#fff;--ink:#17202a;--muted:#5d6b7a;--line:#dde3ea;--brand:#1f4e79;--brand2:#2e75b6;--p1:#b3261e;--p2:#c2640a;--p3:#1f6f43;--p4:#4b5b6b}
 *{box-sizing:border-box}
 body{margin:0;font:15px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--ink)}
-header{background:var(--brand);color:#fff;padding:18px 24px}
+header{background:var(--brand);color:#fff;padding:18px 24px;display:flex;align-items:flex-start;justify-content:space-between;gap:12px 16px;flex-wrap:wrap}
+.home-link{flex:none;display:inline-block;margin-top:2px;padding:5px 12px;border-radius:999px;border:1px solid rgba(255,255,255,.5);color:#fff;text-decoration:none;font-size:12.5px;font-weight:600;white-space:nowrap}
+.home-link:hover,.home-link:focus-visible{background:rgba(255,255,255,.14)}
 header h1{margin:0;font-size:20px}
 header p{margin:4px 0 0;opacity:.85;font-size:14px}
 main{max-width:1200px;margin:0 auto;padding:20px;display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:20px}
@@ -67,8 +69,11 @@ footer{max-width:1200px;margin:0 auto;padding:0 20px 24px;color:var(--muted);fon
 </head>
 <body>
 <header>
-  <h1>Service Ticket &amp; Quote Triage AI</h1>
-  <p>Paste a messy service email, breakdown report, or parts quote request. Get priority, category, probable parts, next action, and a draft reply.</p>
+  <div>
+    <h1>Service Ticket &amp; Quote Triage AI</h1>
+    <p>Paste a messy service email, breakdown report, or parts quote request. Get priority, category, probable parts, next action, and a draft reply.</p>
+  </div>
+  <a class="home-link" href="https://jmottram-ai.com" aria-label="Back to jmottram-ai.com home">← jmottram-ai.com</a>
 </header>
 <main>
   <section class="card">
