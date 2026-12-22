@@ -10,3 +10,8 @@ compatibility_date = "2026-12-01"
 # The UI itself is still served by the Worker.
 [assets]
 directory = "./public"
+
+# Custom domain on the personal jmottram-ai.com zone.
+[[routes]]
+pattern = "triage.jmottram-ai.com"
+custom_domain = true

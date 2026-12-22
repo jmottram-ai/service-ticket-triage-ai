@@ -2,6 +2,8 @@
 
 Turn a messy customer service email, breakdown report, or parts quote request into structured triage: **priority**, **category**, **equipment & fault summary**, **probable parts**, **recommended next action**, and a **ready-to-send customer draft reply**.
 
+**Live demo:** <https://triage.jmottram-ai.com>
+
 Built as a single Cloudflare Worker with a static web UI. **Demo Mode is the default and costs $0 to run**, so anyone can try the live app without an API key. Visitors who want live LLM output can optionally bring their own OpenAI or Anthropic key (BYOK).
 
 > All tickets, companies, people, equipment, and part numbers in this repo are synthetic.

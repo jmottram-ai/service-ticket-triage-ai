@@ -8,10 +8,10 @@ export const UI_HTML = String.raw`<!doctype html>
 <meta name="description" content="Turn messy service emails, breakdown reports, and parts quote requests into structured triage. Demo Mode is free; bring your own key for live AI.">
 <!-- Open Graph / LinkedIn link preview -->
 <meta property="og:type" content="website" />
-<meta property="og:url" content="https://service-ticket-triage-ai.jmottram-ai.workers.dev/" />
+<meta property="og:url" content="https://triage.jmottram-ai.com/" />
 <meta property="og:title" content="Service Ticket &amp; Quote Triage AI · Jason Mottram" />
 <meta property="og:description" content="Turns messy service emails, breakdown reports, and parts quote requests into structured triage: priority, category, probable parts, and a draft reply. $0 Demo Mode." />
-<meta property="og:image" content="https://service-ticket-triage-ai.jmottram-ai.workers.dev/og-preview.png" />
+<meta property="og:image" content="https://triage.jmottram-ai.com/og-preview.png" />
 <meta property="og:image:type" content="image/png" />
 <meta property="og:image:width" content="1200" />
 <meta property="og:image:height" content="630" />
@@ -20,7 +20,7 @@ export const UI_HTML = String.raw`<!doctype html>
 <meta name="twitter:card" content="summary_large_image" />
 <meta name="twitter:title" content="Service Ticket &amp; Quote Triage AI · Jason Mottram" />
 <meta name="twitter:description" content="Turns messy service emails, breakdown reports, and parts quote requests into structured triage: priority, category, probable parts, and a draft reply. $0 Demo Mode." />
-<meta name="twitter:image" content="https://service-ticket-triage-ai.jmottram-ai.workers.dev/og-preview.png" />
+<meta name="twitter:image" content="https://triage.jmottram-ai.com/og-preview.png" />
 <meta name="author" content="Jason Mottram" />
 <style>
 :root{--bg:#f4f6f8;--card:#fff;--ink:#17202a;--muted:#5d6b7a;--line:#dde3ea;--brand:#1f4e79;--brand2:#2e75b6;--p1:#b3261e;--p2:#c2640a;--p3:#1f6f43;--p4:#4b5b6b}
