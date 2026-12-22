@@ -15,3 +15,6 @@ directory = "./public"
 [[routes]]
 pattern = "triage.jmottram-ai.com"
 custom_domain = true
+
+# Keep the existing workers.dev URL live alongside the custom domain.
+workers_dev = true
