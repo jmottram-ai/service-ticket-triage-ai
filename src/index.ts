@@ -20,7 +20,7 @@ import {
   type TriageMeta,
   type TriageResult,
 } from "./triage.ts";
-import { UI_HTML } from "./ui.ts";
+import { renderUiHtml } from "./ui.ts";
 
 const HSTS_HEADER = "max-age=31536000; includeSubDomains";
 
@@ -163,7 +163,7 @@ export async function handleRequest(request: Request, fetchImpl?: typeof fetch):
   if (url.pathname === "/api/health" && request.method === "GET")
     return json({ ok: true, service: "service-ticket-triage-ai", defaultMode: "demo" });
   if ((url.pathname === "/" || url.pathname === "/index.html") && (request.method === "GET" || request.method === "HEAD")) {
-    return new Response(request.method === "HEAD" ? null : UI_HTML, {
+    return new Response(request.method === "HEAD" ? null : renderUiHtml(url.searchParams), {
       headers: {
         "content-type": "text/html; charset=utf-8",
         "x-content-type-options": "nosniff",

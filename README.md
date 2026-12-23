@@ -87,6 +87,22 @@ Content-Type: application/json
 
 Other routes: `GET /` (UI) · `GET /api/samples` (the 5 synthetic tickets) · `GET /api/health`
 
+## Territory Coverage Map deep link
+
+Territory Coverage Map AI can open this workspace already scoped to one synthetic account:
+
+```
+https://triage.jmottram-ai.com/?account=heartland-earthworks&accountName=Heartland%20Earthworks&openTickets=9
+```
+
+| Parameter | Required | Purpose |
+|-----------|----------|---------|
+| `account` | Yes | Account slug from the map, e.g. `heartland-earthworks` |
+| `accountName` | No | Display name. If omitted, the slug is humanized (`heartland-earthworks` → `Heartland Earthworks`) |
+| `openTickets` | No | Open-ticket count shown in the banner. If omitted, the count is derived from the generated tickets |
+
+When `?account=` is present, the UI shows an account context banner with a link back to [Territory Coverage Map AI](https://map.jmottram-ai.com), a **Clear account filter** button, and a deterministic set of synthetic open tickets for that account. The first ticket is pre-loaded so Demo Mode or BYOK Live AI can triage it immediately. Query values are sanitized before display. Without `?account=`, the default five-sample workspace is unchanged.
+
 Errors return `{ "error": { "code": "...", "message": "..." } }` with an appropriate status (400 invalid input, 401 missing/rejected key, 413 text over 8,000 characters, 429 provider rate limit, 502 provider or output problem).
 
 ## Sample input / output
@@ -156,11 +172,13 @@ No environment variables or secrets are needed. The Worker serves the UI and the
 ## Project layout
 
 ~~~text
-src/index.ts          Worker entry: serves the UI, /api/triage, /api/samples, /api/health
-src/triage.ts         Types, synthetic catalog, demo rule engine, live LLM prompt + JSON schema, BYOK calls
-src/ui.ts             Single-page UI (no build step, no external assets)
-data/sample-tickets.json   5 synthetic service tickets
-tests/triage.test.ts  Unit + HTTP handler tests (provider calls mocked)
+src/index.ts              Worker entry: serves the UI, /api/triage, /api/samples, /api/health
+src/triage.ts             Types, synthetic catalog, demo rule engine, live LLM prompt + JSON schema, BYOK calls
+src/account-context.ts    Query parsing, sanitization, and deterministic account tickets
+src/ui.ts                 Single-page UI (no build step, no external assets)
+data/sample-tickets.json  5 synthetic service tickets
+tests/triage.test.ts      Unit + HTTP handler tests (provider calls mocked)
+tests/account-context.test.ts  Account deep-link parsing, XSS, and default-view tests
 wrangler.toml         Cloudflare Worker config
 ~~~
 
