@@ -1,3 +1,5 @@
+import { accountPayloadScript, parseAccountQuery, type AccountDeepLink } from "./account-context.ts";
+
 /** Single-page static UI, served by the Worker at "/". No build step, no external assets. */
 export const UI_HTML = String.raw`<!doctype html>
 <html lang="en">
@@ -63,6 +65,13 @@ textarea{min-height:220px;resize:vertical;font-family:ui-monospace,SFMono-Regula
 .samples{display:flex;flex-wrap:wrap;gap:6px}
 .chip{border:1px solid var(--brand2);background:#eef4fa;color:var(--brand);border-radius:999px;padding:5px 11px;font-size:12.5px;cursor:pointer}
 .chip:hover{background:#dfeaf5}
+.chip.on{background:var(--brand);color:#fff}
+.account-banner{max-width:1200px;margin:16px auto 0;padding:14px 16px;background:#eef4fa;border:1px solid #c5d7ea;border-radius:10px;display:flex;justify-content:space-between;align-items:center;gap:12px 16px;flex-wrap:wrap}
+.account-banner .kicker{font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+.account-banner .name{font-size:18px;font-weight:700;margin-top:2px}
+.account-banner-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.account-banner-actions a,.account-banner-actions button{border:1px solid var(--brand2);background:#fff;color:var(--brand);border-radius:8px;padding:7px 11px;font-size:13px;font-weight:600;text-decoration:none;cursor:pointer}
+.account-banner-actions a:hover,.account-banner-actions button:hover{background:#dfeaf5}
 .modes{display:flex;gap:8px;margin-bottom:6px}
 .modes label{flex:1;border:1px solid var(--line);border-radius:8px;padding:9px 10px;cursor:pointer;font-weight:500;margin:0}
 .modes input{width:auto;margin-right:6px}
@@ -97,6 +106,17 @@ footer{max-width:1200px;margin:0 auto;padding:0 20px 24px;color:var(--muted);fon
   </div>
   <a class="home-link" href="https://jmottram-ai.com" aria-label="Back to jmottram-ai.com home">← jmottram-ai.com</a>
 </header>
+<div id="accountBanner" class="account-banner" hidden>
+  <div>
+    <div class="kicker">Account context</div>
+    <div class="name" id="accountBannerName"></div>
+    <div class="muted" id="accountBannerMeta"></div>
+  </div>
+  <div class="account-banner-actions">
+    <a id="backToMap" href="https://map.jmottram-ai.com">← Back to Territory Map</a>
+    <button type="button" id="clearAccountFilter">Clear account filter</button>
+  </div>
+</div>
 <main>
   <section class="card">
     <h2>1 · Input</h2>
@@ -114,7 +134,7 @@ footer{max-width:1200px;margin:0 auto;padding:0 20px 24px;color:var(--muted);fon
       <input id="apiKey" type="password" placeholder="sk-..." autocomplete="off" spellcheck="false">
       <div class="note">Your key stays in this browser tab's memory only. It is sent with each request over HTTPS, used once to call the provider, and never stored or logged by this app. Email addresses and phone numbers in the ticket are redacted before the text goes to the provider.</div>
     </div>
-    <label>Try a synthetic sample</label>
+    <label id="sampleLabel">Try a synthetic sample</label>
     <div class="samples" id="samples"></div>
     <label for="text">Ticket text</label>
     <textarea id="text" placeholder="Paste a customer email, breakdown report, or quote request..."></textarea>
@@ -143,6 +163,7 @@ footer{max-width:1200px;margin:0 auto;padding:0 20px 24px;color:var(--muted);fon
   </section>
 </main>
 <footer>Portfolio demo by Jason Mottram. All tickets, companies, equipment, and part numbers are synthetic. Triage output is a suggestion for a human coordinator to review.</footer>
+<script type="application/json" id="account-deep-link">null</script>
 <script>
 (function(){
   var $ = function(id){ return document.getElementById(id); };
@@ -160,16 +181,51 @@ footer{max-width:1200px;margin:0 auto;padding:0 20px 24px;color:var(--muted);fon
   Array.prototype.forEach.call(document.querySelectorAll('input[name=mode]'), function(r){ r.addEventListener('change', syncMode); });
   $('text').addEventListener('input', function(){ $('count').textContent = String($('text').value.length); });
 
-  fetch('/api/samples').then(function(r){ return r.json(); }).then(function(d){
-    samples = d.samples || [];
+  function loadTicket(s, chip){
+    $('text').value = s.text;
+    $('count').textContent = String(s.text.length);
+    Array.prototype.forEach.call($('samples').querySelectorAll('.chip'), function(c){ c.classList.remove('on'); });
+    if (chip) chip.classList.add('on');
+  }
+  function renderChips(list, accountMode){
+    samples = list || [];
     var box = $('samples');
-    samples.forEach(function(s){
+    box.innerHTML = '';
+    samples.forEach(function(s, i){
       var b = document.createElement('button');
       b.type = 'button'; b.className = 'chip'; b.textContent = s.title;
-      b.addEventListener('click', function(){ $('text').value = s.text; $('count').textContent = String(s.text.length); });
+      b.addEventListener('click', function(){
+        if (accountMode) loadTicket(s, b);
+        else { $('text').value = s.text; $('count').textContent = String(s.text.length); }
+      });
       box.appendChild(b);
+      if (accountMode && i === 0) loadTicket(s, b);
     });
-  });
+  }
+  function readAccountDeepLink(){
+    var el = $('account-deep-link');
+    if (!el) return null;
+    try { return JSON.parse(el.textContent || 'null'); } catch (e) { return null; }
+  }
+  function applyAccountDeepLink(link){
+    $('accountBanner').hidden = false;
+    $('accountBannerName').textContent = link.accountName || '';
+    var n = Number(link.openTickets);
+    var countLabel = Number.isFinite(n) ? (n + ' open ticket' + (n === 1 ? '' : 's')) : '';
+    $('accountBannerMeta').textContent = countLabel;
+    $('sampleLabel').textContent = 'Open tickets for this account';
+    $('empty').innerHTML = 'Results will appear here. The first open ticket is loaded on the left; click <b>Triage ticket</b>.';
+    renderChips(link.tickets || [], true);
+  }
+  var accountLink = readAccountDeepLink();
+  if (accountLink && accountLink.accountId) {
+    applyAccountDeepLink(accountLink);
+  } else {
+    fetch('/api/samples').then(function(r){ return r.json(); }).then(function(d){
+      renderChips(d.samples || [], false);
+    });
+  }
+  $('clearAccountFilter').addEventListener('click', function(){ window.location.href = '/'; });
 
   function esc(s){ return String(s == null ? '' : s); }
   function showError(msg){ $('error').textContent = msg; $('error').hidden = false; }
@@ -241,3 +297,12 @@ footer{max-width:1200px;margin:0 auto;padding:0 20px 24px;color:var(--muted);fon
 </body>
 </html>
 `;
+
+const ACCOUNT_PAYLOAD_PLACEHOLDER = '<script type="application/json" id="account-deep-link">null</script>';
+
+/** Serves the default UI, or injects a sanitized account deep-link payload when ?account= is present. */
+export function renderUiHtml(params: URLSearchParams = new URLSearchParams()): string {
+  const payload: AccountDeepLink | null = parseAccountQuery(params);
+  if (!payload) return UI_HTML;
+  return UI_HTML.replace(ACCOUNT_PAYLOAD_PLACEHOLDER, accountPayloadScript(payload));
+}
