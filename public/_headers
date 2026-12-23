@@ -1,2 +1,5 @@
+/*
+  Strict-Transport-Security: max-age=31536000; includeSubDomains
+
 /og-preview.png
   Cache-Control: public, max-age=86400

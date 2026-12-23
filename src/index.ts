@@ -22,8 +22,11 @@ import {
 } from "./triage.ts";
 import { UI_HTML } from "./ui.ts";
 
+const HSTS_HEADER = "max-age=31536000; includeSubDomains";
+
 const SECURITY_HEADERS: Record<string, string> = {
-  "x-content-type-options": "nosniff",
+  "strict-transport-security": HSTS_HEADER,
+    "x-content-type-options": "nosniff",
   "referrer-policy": "no-referrer",
   "cache-control": "no-store",
 };
@@ -105,8 +108,53 @@ export async function handleTriage(request: Request, fetchImpl?: typeof fetch): 
   }
 }
 
+
+const SITEMAP_XML = `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url>
+    <loc>https://triage.jmottram-ai.com/</loc>
+  </url>
+</urlset>
+`;
+
+const ROBOTS_TXT = `User-agent: *
+Allow: /
+Sitemap: https://triage.jmottram-ai.com/sitemap.xml
+`;
+
+function isLocalhost(hostname: string): boolean {
+  return hostname === "localhost" || hostname === "127.0.0.1" || hostname === "[::1]";
+}
+
 export async function handleRequest(request: Request, fetchImpl?: typeof fetch): Promise<Response> {
   const url = new URL(request.url);
+  if (url.protocol === "http:" && !isLocalhost(url.hostname)) {
+    const target = new URL(request.url);
+    target.protocol = "https:";
+    return Response.redirect(target.toString(), 301);
+  }
+  if (url.pathname === "/sitemap.xml" && (request.method === "GET" || request.method === "HEAD")) {
+    return new Response(request.method === "HEAD" ? null : SITEMAP_XML, {
+      status: 200,
+      headers: {
+        "content-type": "application/xml; charset=utf-8",
+        "cache-control": "public, max-age=3600",
+        "strict-transport-security": HSTS_HEADER,
+        "x-content-type-options": "nosniff",
+      },
+    });
+  }
+  if (url.pathname === "/robots.txt" && (request.method === "GET" || request.method === "HEAD")) {
+    return new Response(request.method === "HEAD" ? null : ROBOTS_TXT, {
+      status: 200,
+      headers: {
+        "content-type": "text/plain; charset=utf-8",
+        "cache-control": "public, max-age=3600",
+        "strict-transport-security": HSTS_HEADER,
+        "x-content-type-options": "nosniff",
+      },
+    });
+  }
   if (url.pathname === "/api/triage") {
     if (request.method !== "POST") return json({ error: { code: "method_not_allowed", message: "Use POST." } }, 405);
     return handleTriage(request, fetchImpl);
@@ -120,6 +168,7 @@ export async function handleRequest(request: Request, fetchImpl?: typeof fetch):
         "content-type": "text/html; charset=utf-8",
         "x-content-type-options": "nosniff",
         "referrer-policy": "no-referrer",
+        "strict-transport-security": HSTS_HEADER,
         "content-security-policy":
           "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline' https://static.cloudflareinsights.com; connect-src 'self' https://cloudflareinsights.com; img-src 'self' data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
       },
