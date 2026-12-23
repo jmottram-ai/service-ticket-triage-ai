@@ -229,3 +229,32 @@ test("BYOK live mode requires provider and key, and never echoes the key", async
   assert.equal(d.meta.mode, "live");
   assert.equal(d.meta.provider, "openai");
 });
+
+test("HTTP requests redirect to HTTPS with 301 except localhost", async () => {
+  const res = await handleRequest(new Request("http://triage.jmottram-ai.com/"));
+  assert.equal(res.status, 301);
+  assert.equal(res.headers.get("location"), "https://triage.jmottram-ai.com/");
+  const local = await handleRequest(new Request("http://localhost:8787/api/health"));
+  assert.equal(local.status, 200);
+});
+
+test("GET /sitemap.xml, /robots.txt, and / include SEO metadata and HSTS", async () => {
+  const sm = await handleRequest(new Request("https://triage.jmottram-ai.com/sitemap.xml"));
+  assert.equal(sm.status, 200);
+  assert.match(sm.headers.get("content-type") ?? "", /application\/xml/);
+  assert.match(sm.headers.get("strict-transport-security") ?? "", /max-age=31536000/);
+  assert.match(await sm.text(), /https:\/\/triage\.jmottram-ai\.com\//);
+
+  const rb = await handleRequest(new Request("https://triage.jmottram-ai.com/robots.txt"));
+  assert.equal(rb.status, 200);
+  assert.match(rb.headers.get("content-type") ?? "", /text\/plain/);
+  assert.match(await rb.text(), /Sitemap: https:\/\/triage\.jmottram-ai\.com\/sitemap\.xml/);
+
+  const home = await handleRequest(new Request("https://triage.jmottram-ai.com/"));
+  assert.equal(home.status, 200);
+  assert.match(home.headers.get("strict-transport-security") ?? "", /max-age=31536000/);
+  const html = await home.text();
+  assert.ok(html.includes("<title>Service Ticket &amp; Quote Triage AI · Jason Mottram</title>"));
+  assert.ok(html.includes('rel="canonical" href="https://triage.jmottram-ai.com/"'));
+  assert.ok(html.includes('application/ld+json'));
+});

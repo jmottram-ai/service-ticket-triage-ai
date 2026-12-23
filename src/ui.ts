@@ -4,7 +4,7 @@ export const UI_HTML = String.raw`<!doctype html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Service Ticket &amp; Quote Triage AI</title>
+<title>Service Ticket &amp; Quote Triage AI · Jason Mottram</title>
 <meta name="description" content="Turn messy service emails, breakdown reports, and parts quote requests into structured triage. Demo Mode is free; bring your own key for live AI.">
 <!-- Open Graph / LinkedIn link preview -->
 <meta property="og:type" content="website" />
@@ -22,6 +22,28 @@ export const UI_HTML = String.raw`<!doctype html>
 <meta name="twitter:description" content="Turns messy service emails, breakdown reports, and parts quote requests into structured triage: priority, category, probable parts, and a draft reply. $0 Demo Mode." />
 <meta name="twitter:image" content="https://triage.jmottram-ai.com/og-preview.png" />
 <meta name="author" content="Jason Mottram" />
+<link rel="canonical" href="https://triage.jmottram-ai.com/" />
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  "name": "Service Ticket & Quote Triage AI",
+  "url": "https://triage.jmottram-ai.com/",
+  "applicationCategory": "BusinessApplication",
+  "operatingSystem": "Web",
+  "description": "Turns messy service emails, breakdown reports, and parts quote requests into structured triage: priority, category, probable parts, and a draft reply. Built by Jason Mottram on synthetic data.",
+  "author": {
+    "@type": "Person",
+    "name": "Jason Mottram",
+    "url": "https://jmottram-ai.com/"
+  },
+  "offers": {
+    "@type": "Offer",
+    "price": "0",
+    "priceCurrency": "USD"
+  }
+}
+</script>
 <style>
 :root{--bg:#f4f6f8;--card:#fff;--ink:#17202a;--muted:#5d6b7a;--line:#dde3ea;--brand:#1f4e79;--brand2:#2e75b6;--p1:#b3261e;--p2:#c2640a;--p3:#1f6f43;--p4:#4b5b6b}
 *{box-sizing:border-box}
