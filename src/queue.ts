@@ -1,0 +1,203 @@
+/**
+ * Persistent service queue: seeded synthetic triage tickets + work orders for every
+ * Territory Coverage Map account, plus browser-side changes saved in localStorage.
+ *
+ * Shared source of truth: MAP_ACCOUNTS mirrors the map's account ids and openTickets counts.
+ * For each account, openCount = open triage tickets + open work orders.
+ * Seeded work orders are records that were already converted through the explicit
+ * Create Work Order step; nothing here creates a work order automatically.
+ */
+
+import { generateAccountTickets, hashAccountId, jsonForHtmlScript } from "./account-context.ts";
+import { demoTriage } from "./triage.ts";
+import { buildRepairOrder, RO_STAGES, type RepairOrder } from "./repair-order.ts";
+
+export const MAP_ORIGIN = "https://map.jmottram-ai.com";
+export const QUEUE_STORAGE_KEY = "triage-queue-v1";
+export const QUEUE_SEED_SCRIPT_ID = "queue-seed";
+
+export type QueueStatus = "New" | "Triaged" | "Converted to WO" | "Closed";
+export const QUEUE_STATUSES: QueueStatus[] = ["New", "Triaged", "Converted to WO", "Closed"];
+
+export interface MapAccountSeed {
+  id: string;
+  name: string;
+  /** Same number the Territory Coverage Map shows as "Open tickets". */
+  openCount: number;
+}
+
+/** Mirror of territory-coverage-map-ai src/accounts.js (id, name, openTickets). Synthetic. */
+export const MAP_ACCOUNTS: MapAccountSeed[] = [
+  { id: "heartland-earthworks", name: "Heartland Earthworks", openCount: 9 },
+  { id: "cornbelt-aggregate", name: "Cornbelt Aggregate & Haul", openCount: 2 },
+  { id: "hoosier-site-development", name: "Hoosier Site Development", openCount: 5 },
+  { id: "lakeshore-paving", name: "Lakeshore Paving Partners", openCount: 1 },
+  { id: "north-star-excavating", name: "North Star Excavating", openCount: 7 },
+  { id: "buckeye-demolition", name: "Buckeye Demolition & Recycling", openCount: 3 },
+  { id: "gateway-rail-aggregate", name: "Gateway Rail & Aggregate", openCount: 11 },
+  { id: "blue-ridge-civil", name: "Blue Ridge Civil", openCount: 4 },
+  { id: "palmetto-site-works", name: "Palmetto Site Works", openCount: 8 },
+  { id: "lowcountry-marine-dredge", name: "Low Country Marine & Dredge", openCount: 10 },
+  { id: "gulf-coast-storm-recovery", name: "Gulf Coast Storm Recovery", openCount: 6 },
+  { id: "bluegrass-quarry-group", name: "Bluegrass Quarry Group", openCount: 2 },
+  { id: "music-row-concrete", name: "Music Row Concrete & Civil", openCount: 5 },
+  { id: "chattanooga-ridge-grading", name: "Chattanooga Ridge Grading", openCount: 3 },
+  { id: "red-river-aggregates", name: "Red River Aggregates", openCount: 8 },
+  { id: "lone-star-pipeline", name: "Lone Star Pipeline Services", openCount: 12 },
+  { id: "alamo-city-earthmoving", name: "Alamo City Earthmoving", openCount: 4 },
+  { id: "trinity-valley-contractors", name: "Trinity Valley Contractors", openCount: 6 },
+  { id: "sooner-roadbuilders", name: "Sooner Oilfield Roadbuilders", openCount: 2 },
+  { id: "delta-levee-drainage", name: "Delta Levee & Drainage", openCount: 4 },
+  { id: "front-range-quarry", name: "Front Range Quarry", openCount: 5 },
+  { id: "wasatch-mountain-excavation", name: "Wasatch Mountain Excavation", openCount: 3 },
+  { id: "snake-river-infrastructure", name: "Snake River Infrastructure", openCount: 7 },
+  { id: "big-sky-aggregate", name: "Big Sky Aggregate & Haul", openCount: 3 },
+  { id: "high-desert-utility", name: "High Desert Utility Builders", openCount: 6 },
+  { id: "cheyenne-wind-civil", name: "Cheyenne Wind & Civil", openCount: 1 },
+];
+
+export interface QueueWorkOrder extends RepairOrder {
+  /** Technician-entered 3 Cs for seeded work orders (already worked). */
+  stageName?: string;
+}
+
+export interface QueueItem {
+  id: string;
+  accountId: string | null;
+  accountName: string;
+  title: string;
+  channel: string;
+  text: string;
+  status: QueueStatus;
+  seeded: boolean;
+  workOrder: QueueWorkOrder | null;
+  triage?: unknown;
+  createdAt?: string;
+}
+
+export interface OpenBreakdown {
+  open: number;
+  tickets: number;
+  workOrders: number;
+}
+
+/** Split an account's open count into triage tickets still open and work orders already opened. */
+export function splitOpenCount(openCount: number): OpenBreakdown {
+  const n = Math.max(0, Math.floor(Number(openCount) || 0));
+  if (n <= 1) return { open: n, tickets: n, workOrders: 0 };
+  const workOrders = Math.max(1, Math.round(n / 3));
+  return { open: n, tickets: n - workOrders, workOrders };
+}
+
+export function mapAccountUrl(accountId: string | null | undefined): string {
+  return accountId ? MAP_ORIGIN + "/?account=" + encodeURIComponent(accountId) : MAP_ORIGIN + "/";
+}
+
+const TECH_CAUSES = [
+  "Rod seal on the boom cylinder worn; scored rod surface.",
+  "Hydraulic hose abraded against the frame bracket.",
+  "Final drive bearing worn, metal flakes in the gear oil.",
+  "Charging alternator brushes worn; regulator output low.",
+  "Scheduled 500-hour interval reached; filters at end of service life.",
+  "Radiator core blocked with debris; fan belt glazed.",
+];
+const TECH_CORRECTIONS = [
+  "Replaced cylinder seal kit, polished rod, pressure tested.",
+  "Replaced hose assembly, rerouted and clamped clear of the bracket.",
+  "Replaced final drive bearing and seals, refilled gear oil.",
+  "Replaced alternator and belt, verified charging voltage.",
+  "Completed 500-hour PM service with OEM filter kit.",
+  "Cleaned radiator core, replaced fan belt, verified coolant temperature.",
+];
+
+function seededWorkOrder(item: { text: string }, accountName: string, index: number, hash: number): QueueWorkOrder {
+  const triage = demoTriage(item.text);
+  const ro = buildRepairOrder(triage, { accountName, ticketText: item.text, mode: "demo" });
+  const pick = (hash + index) % TECH_CAUSES.length;
+  const stageIndex = (hash + index) % (RO_STAGES.length - 1); // open WOs are not yet invoiced
+  return {
+    ...ro,
+    cause: TECH_CAUSES[pick]!,
+    correction: TECH_CORRECTIONS[pick]!,
+    stageIndex,
+    stageName: RO_STAGES[stageIndex],
+  };
+}
+
+function titleFromText(text: string): string {
+  const first = String(text || "").split(/\n/).map((l) => l.trim()).filter(Boolean)[0] || "Ticket";
+  return first.length > 70 ? first.slice(0, 67) + "..." : first;
+}
+
+/** Deterministic seeded queue for every map account. */
+export function buildSeedQueue(): QueueItem[] {
+  const items: QueueItem[] = [];
+  for (const account of MAP_ACCOUNTS) {
+    const split = splitOpenCount(account.openCount);
+    const hash = hashAccountId(account.id);
+    const generated = generateAccountTickets(account.id, account.name, Math.max(1, account.openCount + 1));
+    // Open triage tickets first (some New, some already Triaged), then open work orders.
+    for (let i = 0; i < split.tickets; i++) {
+      const t = generated[i]!;
+      items.push({
+        id: t.id,
+        accountId: account.id,
+        accountName: account.name,
+        title: t.title,
+        channel: t.channel,
+        text: t.text,
+        status: i % 2 === 0 ? "New" : "Triaged",
+        seeded: true,
+        workOrder: null,
+        ...(i % 2 === 0 ? {} : { triage: demoTriage(t.text) }),
+      });
+    }
+    for (let j = 0; j < split.workOrders; j++) {
+      const t = generated[split.tickets + j]!;
+      items.push({
+        id: t.id,
+        accountId: account.id,
+        accountName: account.name,
+        title: t.title,
+        channel: t.channel,
+        text: t.text,
+        status: "Converted to WO",
+        seeded: true,
+        workOrder: seededWorkOrder(t, account.name, j, hash),
+        triage: demoTriage(t.text),
+      });
+    }
+    // One closed historical ticket per account (not counted as open). Plugs into a future per-customer RO history.
+    const closed = generated[account.openCount]!;
+    items.push({
+      id: closed.id + "-closed",
+      accountId: account.id,
+      accountName: account.name,
+      title: closed.title,
+      channel: closed.channel,
+      text: closed.text,
+      status: "Closed",
+      seeded: true,
+      workOrder: null,
+    });
+  }
+  return items;
+}
+
+export function openBreakdownFor(items: QueueItem[], accountId: string | null): OpenBreakdown {
+  let tickets = 0;
+  let workOrders = 0;
+  for (const it of items) {
+    if (accountId && it.accountId !== accountId) continue;
+    if (it.status === "Closed") continue;
+    if (it.status === "Converted to WO") workOrders++;
+    else tickets++;
+  }
+  return { open: tickets + workOrders, tickets, workOrders };
+}
+
+export function queueSeedScript(items: QueueItem[] = buildSeedQueue()): string {
+  return `<script type="application/json" id="${QUEUE_SEED_SCRIPT_ID}">${jsonForHtmlScript({ accounts: MAP_ACCOUNTS, items })}</script>`;
+}
+
+export { titleFromText };
