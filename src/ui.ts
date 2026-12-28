@@ -1,7 +1,8 @@
 import { accountPayloadScript, parseAccountQuery, type AccountDeepLink } from "./account-context.ts";
+import { repairOrderClientScript } from "./repair-order.ts";
 
 /** Single-page static UI, served by the Worker at "/". No build step, no external assets. */
-export const UI_HTML = String.raw`<!doctype html>
+export let UI_HTML = String.raw`<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -96,6 +97,46 @@ pre{background:#0f1720;color:#d6e2f0;padding:12px;border-radius:8px;overflow:aut
 ul.miss{margin:4px 0 0;padding-left:18px}
 footer{max-width:1200px;margin:0 auto;padding:0 20px 24px;color:var(--muted);font-size:12.5px}
 [hidden]{display:none!important}
+.ro-cue{max-width:1200px;margin:16px auto 0;padding:12px 16px;background:#fff;border:1px solid #c5d7ea;border-left:4px solid var(--brand2);border-radius:10px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:14px}
+.ro-cue + .account-banner,.account-banner + .ro-cue{margin-top:10px}
+.new-badge{display:inline-block;background:#1f6f43;color:#fff;font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;border-radius:999px;padding:2px 8px;vertical-align:middle}
+.ro-card{border:2px solid var(--brand2)}
+.ro-card h2{display:flex;align-items:center;gap:8px}
+button.ro-create{margin-top:10px;width:100%;background:#1f6f43;color:#fff;border:0;border-radius:8px;padding:12px;font-size:15px;font-weight:700;cursor:pointer}
+button.ro-create:hover,button.ro-create:focus-visible{background:#185a36}
+.ro-head{display:flex;justify-content:space-between;align-items:flex-start;gap:8px 12px;flex-wrap:wrap}
+.ro-number{font-size:20px;font-weight:800;color:var(--brand)}
+.ro-sim{font-size:12px;color:var(--muted)}
+.ro-flag{display:inline-block;border-radius:999px;padding:3px 10px;font-size:12.5px;font-weight:700}
+.ro-flag.on{background:#fff4d6;color:#7a4b00;border:1px solid #e6b84d}
+.ro-flag.off{background:#eef1f4;color:#4b5b6b;border:1px solid var(--line)}
+.ro-fields{display:grid;grid-template-columns:1fr 1fr;gap:10px 16px;margin-top:12px}
+.ro-fields .k{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+.ro-fields .full{grid-column:1 / -1}
+.ro-stages{list-style:none;margin:14px 0 0;padding:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.ro-stages li{position:relative;text-align:center;font-size:12px;font-weight:600;color:var(--muted);padding-top:22px}
+.ro-stages li:before{content:"";position:absolute;top:6px;left:50%;width:14px;height:14px;margin-left:-7px;border-radius:50%;background:#fff;border:2px solid #b8c4d1;z-index:1}
+.ro-stages li:after{content:"";position:absolute;top:12px;left:-50%;width:100%;height:3px;background:#dde3ea}
+.ro-stages li:first-child:after{display:none}
+.ro-stages li.done,.ro-stages li.current{color:var(--brand)}
+.ro-stages li.done:before,.ro-stages li.current:before{background:var(--brand2);border-color:var(--brand2)}
+.ro-stages li.done:after,.ro-stages li.current:after{background:var(--brand2)}
+.ro-stages li.current:before{box-shadow:0 0 0 4px #d6e6f5}
+.ro-stage-actions{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px}
+.ro-lines td:first-child{white-space:nowrap}
+@media(max-width:600px){.ro-fields{grid-template-columns:1fr}.ro-cue{margin-left:12px;margin-right:12px}
+.ro-stages{grid-template-columns:1fr;gap:0;margin-top:8px}
+.ro-stages li{text-align:left;padding:4px 0 4px 28px;font-size:13px}
+.ro-stages li:before{top:7px;left:8px;margin-left:0}
+.ro-stages li:after{top:-50%;left:14px;width:3px;height:100%}
+.parts-table,.parts-table thead,.parts-table tbody,.parts-table tr,.parts-table td{display:block}
+.parts-table thead{display:none}
+.parts-table tr{border-bottom:1px solid var(--line);padding:6px 0}
+.parts-table td{border:0;padding:1px 0}
+.parts-table td.pn{font-weight:700;color:var(--brand)}
+.parts-table td.qty:before{content:"Qty: ";color:var(--muted)}
+.parts-table td.notes{color:var(--muted);font-size:12.5px}
+}
 </style>
 </head>
 <body>
@@ -106,6 +147,10 @@ footer{max-width:1200px;margin:0 auto;padding:0 20px 24px;color:var(--muted);fon
   </div>
   <a class="home-link" href="https://jmottram-ai.com" aria-label="Back to jmottram-ai.com home">← jmottram-ai.com</a>
 </header>
+<div id="roCue" class="ro-cue" role="note">
+  <span class="new-badge">New</span>
+  <span><b>Simulated Repair Order view.</b> Triage any ticket, then click <b>Create Work Order</b> on the result to open a simulated repair order with its lifecycle stages. A work order is never created automatically.</span>
+</div>
 <div id="accountBanner" class="account-banner" hidden>
   <div>
     <div class="kicker">Account context</div>
@@ -150,6 +195,35 @@ footer{max-width:1200px;margin:0 auto;padding:0 20px 24px;color:var(--muted);fon
         <div class="muted" id="meta"></div>
         <div><button class="small" id="copyJson">Copy JSON</button> <button class="small" id="toggleJson">Show JSON</button></div>
       </div>
+      <div class="card ro-card" id="woCard" style="margin-bottom:12px">
+        <h2>Simulated Repair Order <span class="new-badge">New</span></h2>
+        <div id="woPrompt">
+          <div class="muted">Turn this triaged ticket into a simulated repair order: RO number, account, equipment, complaint summary, lifecycle stages, warranty flag, and parts &amp; labor lines. Nothing is created until you click.</div>
+          <button type="button" class="ro-create" id="createWorkOrder">Create Work Order</button>
+        </div>
+        <div id="repairOrder" data-ro-created="false" hidden aria-live="polite">
+          <div class="ro-head">
+            <div><div class="ro-number" id="roNumber"></div><div class="ro-sim">Simulated repair order · synthetic demo data · not saved</div></div>
+            <span class="ro-flag" id="roWarranty"></span>
+          </div>
+          <div class="ro-fields">
+            <div><div class="k">Account</div><div id="roAccount"></div></div>
+            <div><div class="k">Equipment / Unit</div><div id="roEquip"></div></div>
+            <div><div class="k">Priority / Category</div><div id="roPriority"></div></div>
+            <div><div class="k">Opened from</div><div id="roSource"></div></div>
+            <div class="full"><div class="k">Complaint / Triage Summary</div><div id="roComplaint"></div></div>
+          </div>
+          <div class="k" style="margin-top:14px;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)">Lifecycle</div>
+          <ol class="ro-stages" id="roStages" aria-label="Repair order lifecycle"></ol>
+          <div class="ro-stage-actions">
+            <span class="muted" id="roStageLabel"></span>
+            <button type="button" class="small" id="roAdvance">Advance stage (simulated)</button>
+          </div>
+          <div class="k" style="margin-top:14px;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)">Simulated Parts &amp; Labor Summary</div>
+          <div id="roLines" style="margin-top:4px"></div>
+          <div class="muted" style="margin-top:6px">Quantities only. This demo shows no pricing, rates, or totals.</div>
+        </div>
+      </div>
       <div class="grid">
         <div class="card"><h2>Priority</h2><div><span class="pill" id="prio"></span></div><div class="muted" id="prioReason" style="margin-top:6px"></div></div>
         <div class="card"><h2>Category</h2><div class="big" id="cat"></div><div class="muted" id="conf" style="margin-top:6px"></div></div>
@@ -165,10 +239,13 @@ footer{max-width:1200px;margin:0 auto;padding:0 20px 24px;color:var(--muted);fon
 <footer>Portfolio demo by Jason Mottram. All tickets, companies, equipment, and part numbers are synthetic. Triage output is a suggestion for a human coordinator to review.</footer>
 <script type="application/json" id="account-deep-link">null</script>
 <script>
+/*__REPAIR_ORDER_LIB__*/
 (function(){
   var $ = function(id){ return document.getElementById(id); };
   var samples = [];
   var lastResponse = null;
+  var roSession = createRoSession();
+  var roTicketText = '';
   var PRIO_COLOR = {P1:'var(--p1)',P2:'var(--p2)',P3:'var(--p3)',P4:'var(--p4)'};
 
   function mode(){ return document.querySelector('input[name=mode]:checked').value; }
@@ -179,9 +256,14 @@ footer{max-width:1200px;margin:0 auto;padding:0 20px 24px;color:var(--muted);fon
     $('lblLive').classList.toggle('on', m === 'live');
   }
   Array.prototype.forEach.call(document.querySelectorAll('input[name=mode]'), function(r){ r.addEventListener('change', syncMode); });
-  $('text').addEventListener('input', function(){ $('count').textContent = String($('text').value.length); });
+  $('text').addEventListener('input', function(){
+    $('count').textContent = String($('text').value.length);
+    if (roSession.triaged || roSession.repairOrder) { roSession = reduceRoSession(roSession, { type: 'load', ticketKey: null }); renderRepairOrder(); $('results').hidden = true; $('empty').hidden = false; }
+  });
 
   function loadTicket(s, chip){
+    roSession = reduceRoSession(roSession, { type: 'load', ticketKey: s.id || null });
+    renderRepairOrder();
     $('text').value = s.text;
     $('count').textContent = String(s.text.length);
     Array.prototype.forEach.call($('samples').querySelectorAll('.chip'), function(c){ c.classList.remove('on'); });
@@ -196,7 +278,7 @@ footer{max-width:1200px;margin:0 auto;padding:0 20px 24px;color:var(--muted);fon
       b.type = 'button'; b.className = 'chip'; b.textContent = s.title;
       b.addEventListener('click', function(){
         if (accountMode) loadTicket(s, b);
-        else { $('text').value = s.text; $('count').textContent = String(s.text.length); }
+        else { roSession = reduceRoSession(roSession, { type: 'load', ticketKey: s.id || null }); renderRepairOrder(); $('text').value = s.text; $('count').textContent = String(s.text.length); }
       });
       box.appendChild(b);
       if (accountMode && i === 0) loadTicket(s, b);
@@ -219,6 +301,7 @@ footer{max-width:1200px;margin:0 auto;padding:0 20px 24px;color:var(--muted);fon
   }
   var accountLink = readAccountDeepLink();
   if (accountLink && accountLink.accountId) {
+    roSession = reduceRoSession(roSession, { type: 'deepLink', ticketKey: accountLink.accountId });
     applyAccountDeepLink(accountLink);
   } else {
     fetch('/api/samples').then(function(r){ return r.json(); }).then(function(d){
@@ -230,8 +313,54 @@ footer{max-width:1200px;margin:0 auto;padding:0 20px 24px;color:var(--muted);fon
   function esc(s){ return String(s == null ? '' : s); }
   function showError(msg){ $('error').textContent = msg; $('error').hidden = false; }
 
+  function renderRepairOrder(){
+    var ro = roSession.repairOrder;
+    var panel = $('repairOrder');
+    panel.hidden = !ro;
+    panel.setAttribute('data-ro-created', ro ? 'true' : 'false');
+    $('woPrompt').hidden = !!ro;
+    if (!ro) {
+      ['roNumber','roAccount','roEquip','roPriority','roSource','roComplaint','roWarranty','roStageLabel'].forEach(function(id){ $(id).textContent = ''; });
+      $('roStages').innerHTML = ''; $('roLines').innerHTML = '';
+      return;
+    }
+    $('roNumber').textContent = ro.roNumber;
+    $('roAccount').textContent = ro.accountName;
+    $('roEquip').textContent = ro.equipment;
+    $('roPriority').textContent = (ro.priority ? ro.priority + ' · ' : '') + ro.category;
+    $('roSource').textContent = accountLink && accountLink.accountId ? 'Territory Map account link' : 'Triage workspace';
+    $('roComplaint').textContent = ro.complaint;
+    var flag = $('roWarranty');
+    flag.textContent = ro.warranty.label;
+    flag.className = 'ro-flag ' + (ro.warranty.flagged ? 'on' : 'off');
+    var ol = $('roStages'); ol.innerHTML = '';
+    ro.stages.forEach(function(name, i){
+      var li = document.createElement('li');
+      li.textContent = name;
+      if (i < ro.stageIndex) li.className = 'done';
+      else if (i === ro.stageIndex) { li.className = 'current'; li.setAttribute('aria-current', 'step'); }
+      ol.appendChild(li);
+    });
+    $('roStageLabel').textContent = 'Current stage: ' + ro.stages[ro.stageIndex] + ' (' + (ro.stageIndex + 1) + ' of ' + ro.stages.length + ')';
+    $('roAdvance').disabled = ro.stageIndex >= ro.stages.length - 1;
+    $('roAdvance').hidden = ro.stageIndex >= ro.stages.length - 1;
+    var t = document.createElement('table');
+    t.className = 'ro-lines';
+    t.innerHTML = '<thead><tr><th>Type</th><th>Description</th><th>Qty</th></tr></thead>';
+    var tb = document.createElement('tbody');
+    ro.lines.forEach(function(l){
+      var tr = document.createElement('tr');
+      [l.type, l.description, l.qty].forEach(function(v){ var td = document.createElement('td'); td.textContent = String(v == null ? '' : v); tr.appendChild(td); });
+      tb.appendChild(tr);
+    });
+    t.appendChild(tb); $('roLines').innerHTML = ''; $('roLines').appendChild(t);
+  }
+
   function render(resp){
     lastResponse = resp;
+    roTicketText = $('text').value.trim();
+    roSession = reduceRoSession(roSession, { type: 'triage', ticketKey: (resp.meta && resp.meta.matchedSampleId) || roSession.ticketKey });
+    renderRepairOrder();
     var r = resp.result;
     $('empty').hidden = true; $('results').hidden = false;
     var meta = resp.meta.mode === 'live' ? ('Live AI · ' + resp.meta.provider) : ('Demo Mode · ' + resp.meta.engine);
@@ -254,11 +383,12 @@ footer{max-width:1200px;margin:0 auto;padding:0 20px 24px;color:var(--muted);fon
     if (!parts.length) { $('parts').innerHTML = '<span class="muted">No parts suggested. Likely a diagnostic or planning item.</span>'; }
     else {
       var t = document.createElement('table');
+      t.className = 'parts-table';
       t.innerHTML = '<thead><tr><th>Part #</th><th>Description</th><th>Qty</th><th>Notes</th></tr></thead>';
       var tb = document.createElement('tbody');
       parts.forEach(function(p){
         var tr = document.createElement('tr');
-        [p.partNumber, p.description, p.quantity, p.notes].forEach(function(v){ var td = document.createElement('td'); td.textContent = esc(v); tr.appendChild(td); });
+        [p.partNumber, p.description, p.quantity, p.notes].forEach(function(v, ci){ var td = document.createElement('td'); td.className = ['pn','desc','qty','notes'][ci]; td.textContent = esc(v); tr.appendChild(td); });
         tb.appendChild(tr);
       });
       t.appendChild(tb); $('parts').innerHTML = ''; $('parts').appendChild(t);
@@ -291,6 +421,22 @@ footer{max-width:1200px;margin:0 auto;padding:0 20px 24px;color:var(--muted);fon
   $('toggleJson').addEventListener('click', function(){ var j = $('json'); j.hidden = !j.hidden; this.textContent = j.hidden ? 'Show JSON' : 'Hide JSON'; });
   $('copyJson').addEventListener('click', function(){ if (lastResponse) navigator.clipboard.writeText(JSON.stringify(lastResponse, null, 2)); });
   $('copyDraft').addEventListener('click', function(){ if (lastResponse) navigator.clipboard.writeText(lastResponse.result.customerDraftReply); });
+
+  // The ONLY path that creates a repair order: an explicit click on "Create Work Order".
+  $('createWorkOrder').addEventListener('click', function(){
+    if (!lastResponse || !roSession.triaged) return;
+    roSession = reduceRoSession(roSession, {
+      type: 'clickCreateWorkOrder',
+      triage: lastResponse.result,
+      context: { accountName: accountLink && accountLink.accountId ? accountLink.accountName : null, ticketText: roTicketText }
+    });
+    renderRepairOrder();
+    if (roSession.repairOrder) $('repairOrder').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  });
+  $('roAdvance').addEventListener('click', function(){
+    roSession = reduceRoSession(roSession, { type: 'advanceStage' });
+    renderRepairOrder();
+  });
 })();
 </script>
 <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "53a13737f1c449678388060961bcebe1"}'></script><!-- End Cloudflare Web Analytics -->
@@ -298,6 +444,9 @@ footer{max-width:1200px;margin:0 auto;padding:0 20px 24px;color:var(--muted);fon
 </html>
 `;
 
+const REPAIR_ORDER_LIB_PLACEHOLDER = "/*__REPAIR_ORDER_LIB__*/";
+// Bake the shared repair-order lifecycle into the default UI once, so UI_HTML stays the served default page.
+UI_HTML = UI_HTML.replace(REPAIR_ORDER_LIB_PLACEHOLDER, () => repairOrderClientScript());
 const ACCOUNT_PAYLOAD_PLACEHOLDER = '<script type="application/json" id="account-deep-link">null</script>';
 
 /** Serves the default UI, or injects a sanitized account deep-link payload when ?account= is present. */

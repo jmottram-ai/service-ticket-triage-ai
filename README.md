@@ -32,6 +32,26 @@ That sorting takes time, and it varies by who is on shift. This app does the fir
 | Customer Draft Reply | Professional reply a coordinator can review and send |
 | Missing Info | Details to collect before proceeding (serial, hours, site, etc.) |
 
+## Simulated Repair Order view (New)
+
+> HARD REQUIREMENT (Jason): the ticket must NOT auto-create the work order/RO. Loading, triaging, or deep-linking a ticket never creates one. The ticket shows an explicit, clearly labeled "Create Work Order" button; only clicking it creates the RO.
+
+After a ticket is triaged, the results column shows a **Simulated Repair Order** card marked **New**, with a **Create Work Order** button. The landing view also shows a small **New** cue so first-time visitors can find the feature. Clicking the button opens a simulated repair order built in the browser from the triage result:
+
+| Element | What it shows |
+|---------|---------------|
+| RO number | Deterministic synthetic number, e.g. `RO-286136` |
+| Account | The `?account=` account name when opened from Territory Coverage Map AI, otherwise the synthetic customer named in the ticket |
+| Equipment / unit | Equipment type, model, unit/serial, and hours from the triage result |
+| Complaint / triage summary | The triage fault summary |
+| Lifecycle stage tracker | Intake → Estimate → Customer Approval → Scheduled → Invoiced, starting at Intake, with a simulated **Advance stage** button |
+| Warranty flag | Flagged when the ticket is a warranty request or mentions warranty; otherwise "none detected" |
+| Simulated parts & labor summary | One labor line plus the probable parts with quantities |
+
+The repair order is never created by loading a sample, typing or pasting a ticket, opening a `?account=` deep link, or clicking **Triage ticket**. Loading another ticket, editing the ticket text, or triaging again clears any repair order that was created earlier. Nothing is stored on the server. The summary shows quantities only: no pricing, rates, margins, or totals.
+
+Automated tests in `tests/repair-order.test.ts` cover the lifecycle and drive the real page in headless Chrome to prove that (a) no repair order exists after a ticket loads or is triaged, including through a `?account=` deep link, and (b) a repair order is created only after the **Create Work Order** click. If Chrome is not installed, the browser tests are skipped and the lifecycle tests still run.
+
 ## Architecture
 
 ~~~mermaid
@@ -176,9 +196,11 @@ src/index.ts              Worker entry: serves the UI, /api/triage, /api/samples
 src/triage.ts             Types, synthetic catalog, demo rule engine, live LLM prompt + JSON schema, BYOK calls
 src/account-context.ts    Query parsing, sanitization, and deterministic account tickets
 src/ui.ts                 Single-page UI (no build step, no external assets)
+src/repair-order.ts        Simulated Repair Order lifecycle and content (shared by UI and tests)
 data/sample-tickets.json  5 synthetic service tickets
 tests/triage.test.ts      Unit + HTTP handler tests (provider calls mocked)
 tests/account-context.test.ts  Account deep-link parsing, XSS, and default-view tests
+tests/repair-order.test.ts  Simulated Repair Order lifecycle + headless-browser no-auto-create tests
 wrangler.toml         Cloudflare Worker config
 ~~~
 
