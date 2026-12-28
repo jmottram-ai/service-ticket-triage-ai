@@ -8,25 +8,27 @@ export let UI_HTML = String.raw`<!doctype html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Service Ticket &amp; Quote Triage AI · Jason Mottram</title>
-<meta name="description" content="Turn messy service emails, breakdown reports, and parts quote requests into structured triage. Demo Mode is free; bring your own key for live AI.">
+<title>Service Ticket Triage AI | Jason Mottram</title>
+<meta name="description" content="Service ticket triage AI: paste a messy breakdown email, service request, or parts quote and get priority, probable parts, next step, and a draft reply." />
+<link rel="canonical" href="https://triage.jmottram-ai.com/" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%231f4e79'/%3E%3Crect x='3' y='3' width='58' height='58' rx='10' fill='none' stroke='%2338bdf8' stroke-width='3'/%3E%3Ctext x='32' y='42' font-family='Arial,sans-serif' font-size='26' font-weight='700' fill='%23ffffff' text-anchor='middle'%3EJM%3C/text%3E%3C/svg%3E" />
 <!-- Open Graph / LinkedIn link preview -->
 <meta property="og:type" content="website" />
+<meta property="og:site_name" content="Jason Mottram · Applied AI Portfolio" />
 <meta property="og:url" content="https://triage.jmottram-ai.com/" />
-<meta property="og:title" content="Service Ticket &amp; Quote Triage AI · Jason Mottram" />
-<meta property="og:description" content="Turns messy service emails, breakdown reports, and parts quote requests into structured triage: priority, category, probable parts, and a draft reply. $0 Demo Mode." />
+<meta property="og:title" content="Service Ticket Triage AI | Jason Mottram" />
+<meta property="og:description" content="Service ticket triage AI: paste a messy breakdown email, service request, or parts quote and get priority, probable parts, next step, and a draft reply." />
 <meta property="og:image" content="https://triage.jmottram-ai.com/og-preview.png" />
 <meta property="og:image:type" content="image/png" />
 <meta property="og:image:width" content="1200" />
 <meta property="og:image:height" content="630" />
-<meta property="og:image:alt" content="Service Ticket &amp; Quote Triage AI · Jason Mottram live demo" />
-<meta property="og:site_name" content="Jason Mottram · Applied AI Portfolio" />
+<meta property="og:image:alt" content="Service ticket triage result with priority, probable parts, and a draft reply" />
 <meta name="twitter:card" content="summary_large_image" />
-<meta name="twitter:title" content="Service Ticket &amp; Quote Triage AI · Jason Mottram" />
-<meta name="twitter:description" content="Turns messy service emails, breakdown reports, and parts quote requests into structured triage: priority, category, probable parts, and a draft reply. $0 Demo Mode." />
+<meta name="twitter:title" content="Service Ticket Triage AI | Jason Mottram" />
+<meta name="twitter:description" content="Service ticket triage AI: paste a messy breakdown email, service request, or parts quote and get priority, probable parts, next step, and a draft reply." />
 <meta name="twitter:image" content="https://triage.jmottram-ai.com/og-preview.png" />
+<meta name="twitter:image:alt" content="Service ticket triage result with priority, probable parts, and a draft reply" />
 <meta name="author" content="Jason Mottram" />
-<link rel="canonical" href="https://triage.jmottram-ai.com/" />
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -35,17 +37,9 @@ export let UI_HTML = String.raw`<!doctype html>
   "url": "https://triage.jmottram-ai.com/",
   "applicationCategory": "BusinessApplication",
   "operatingSystem": "Web",
-  "description": "Turns messy service emails, breakdown reports, and parts quote requests into structured triage: priority, category, probable parts, and a draft reply. Built by Jason Mottram on synthetic data.",
-  "author": {
-    "@type": "Person",
-    "name": "Jason Mottram",
-    "url": "https://jmottram-ai.com/"
-  },
-  "offers": {
-    "@type": "Offer",
-    "price": "0",
-    "priceCurrency": "USD"
-  }
+  "description": "Service ticket triage AI that turns a messy breakdown email, service request, or parts quote into priority, category, probable parts, a next step, and a draft reply. Synthetic data.",
+  "author": { "@type": "Person", "@id": "https://jmottram-ai.com/#jason", "name": "Jason Mottram", "url": "https://jmottram-ai.com/" },
+  "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
 }
 </script>
 <style>
@@ -53,7 +47,9 @@ export let UI_HTML = String.raw`<!doctype html>
 *{box-sizing:border-box}
 body{margin:0;font:15px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--ink)}
 header{background:var(--brand);color:#fff;padding:18px 24px;display:flex;align-items:flex-start;justify-content:space-between;gap:12px 16px;flex-wrap:wrap}
-.home-link{flex:none;display:inline-block;margin-top:2px;padding:5px 12px;border-radius:999px;border:1px solid rgba(255,255,255,.5);color:#fff;text-decoration:none;font-size:12.5px;font-weight:600;white-space:nowrap}
+.header-links{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.home-link,.writeup-link{flex:none;display:inline-flex;align-items:center;min-height:44px;padding:8px 14px;border-radius:999px;border:1px solid rgba(255,255,255,.5);color:#fff;text-decoration:none;font-size:12.5px;font-weight:600;white-space:nowrap}
+.writeup-link:hover,.writeup-link:focus-visible{background:rgba(255,255,255,.14)}
 .home-link:hover,.home-link:focus-visible{background:rgba(255,255,255,.14)}
 header h1{margin:0;font-size:20px}
 header p{margin:4px 0 0;opacity:.85;font-size:14px}
@@ -154,10 +150,11 @@ button.ro-create:hover,button.ro-create:focus-visible{background:#185a36}
 .queue-list{list-style:none;margin:10px 0 0;padding:0;display:flex;flex-direction:column;gap:6px;max-height:640px;overflow:auto}
 .queue-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center;border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:#f8fafc}
 .queue-row.on{border-color:var(--brand2);background:#eef4fa;box-shadow:inset 3px 0 0 var(--brand)}
-.queue-open{all:unset;cursor:pointer;font-weight:600;color:var(--brand);display:block}
+.queue-open{all:unset;cursor:pointer;font-weight:600;color:var(--brand);display:flex;align-items:center;min-height:44px;width:100%}
 .queue-open:focus-visible{outline:2px solid var(--brand2);outline-offset:2px}
 .queue-sub{font-size:12.5px;color:var(--muted);display:flex;gap:6px 10px;flex-wrap:wrap;align-items:center;margin-top:2px}
-.queue-sub a{color:var(--brand2)}
+.queue-sub a,.queue-map-link{color:var(--brand2);display:inline-flex;align-items:center;min-height:44px;min-width:44px;padding:6px 10px;border-radius:6px}
+.queue-sub a:hover,.queue-map-link:hover{background:#e8f0fb}
 .queue-side{display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
 .q-status{font-size:12px;font-weight:700;border-radius:999px;padding:2px 9px;white-space:nowrap;border:1px solid transparent}
 .q-new{background:#e8f0fb;color:#1f4e79;border-color:#bcd0ea}
@@ -184,7 +181,7 @@ button.ro-create:hover,button.ro-create:focus-visible{background:#185a36}
     <h1>Service Ticket &amp; Quote Triage AI</h1>
     <p>Paste a messy service email, breakdown report, or parts quote request. Get priority, category, probable parts, next action, and a draft reply.</p>
   </div>
-  <a class="home-link" href="https://jmottram-ai.com" aria-label="Back to jmottram-ai.com home">← jmottram-ai.com</a>
+  <div class="header-links"><a class="writeup-link" href="https://jmottram-ai.com/tools/service-ticket-triage/">How this works</a><a class="home-link" href="https://jmottram-ai.com" aria-label="Back to jmottram-ai.com home">← jmottram-ai.com</a></div>
 </header>
 <div id="roCue" class="ro-cue" role="note">
   <span class="new-badge">New</span>
