@@ -4,15 +4,18 @@ compatibility_date = "2026-12-01"
 
 # Keep the existing workers.dev URL live alongside the custom domain.
 workers_dev = true
+preview_urls = true
 
 # The UI is embedded in the Worker.
 # No secrets are required: Demo Mode runs with no API key, and BYOK keys are
 # supplied per request by the visitor and never stored.
 
 # Static assets: the LinkedIn/Open Graph preview image at /og-preview.png.
-# The UI itself is still served by the Worker.
+# Run the Worker first so *.workers.dev hosts receive X-Robots-Tag: noindex on assets too.
 [assets]
 directory = "./public"
+binding = "ASSETS"
+run_worker_first = true
 
 # Custom domain on the personal jmottram-ai.com zone.
 [[routes]]
