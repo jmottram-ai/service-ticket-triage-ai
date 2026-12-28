@@ -164,6 +164,15 @@ button.ro-create:hover,button.ro-create:focus-visible{background:#185a36}
 .q-triaged{background:#fff4e0;color:#8a4b00;border-color:#f1d3a3}
 .q-wo{background:#e6f4ec;color:#1f6f43;border-color:#b7dcc6}
 .q-closed{background:#eceff2;color:#4b5b6b;border-color:#d5dbe1}
+.q-wo-parts{background:#fdecea;color:#9b2c1f;border-color:#f2bdb6}
+.q-wo-tech{background:#fff4e0;color:#8a4b00;border-color:#f1d3a3}
+.q-wo-approval{background:#f1ebfb;color:#5b3a9e;border-color:#d3c4ef}
+.q-wo-assigned{background:#e8f0fb;color:#1f4e79;border-color:#bcd0ea}
+.q-wo-working{background:#e6f4ec;color:#1f6f43;border-color:#b7dcc6}
+.q-wo-done{background:#eceff2;color:#4b5b6b;border-color:#d5dbe1}
+.queue-wo-status{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px}
+.queue-wo-status label{margin:0;font-weight:700}
+.queue-wo-status select{width:auto;padding:6px 8px;font-size:13px}
 .queue-kind{font-size:12px;color:var(--muted);white-space:nowrap}
 .queue-row .small{padding:3px 8px}
 @media(max-width:640px){.queue-row{grid-template-columns:1fr}.queue-side{justify-content:flex-start}}
@@ -208,6 +217,14 @@ button.ro-create:hover,button.ro-create:focus-visible{background:#185a36}
         <option value="Triaged">Triaged</option>
         <option value="Converted to WO">Converted to WO</option>
         <option value="Closed">Closed</option>
+        <optgroup label="Work order status">
+          <option value="wo:Waiting for Parts">WO · Waiting for Parts</option>
+          <option value="wo:Waiting for Tech">WO · Waiting for Tech</option>
+          <option value="wo:Waiting for Approval">WO · Waiting for Approval</option>
+          <option value="wo:Tech Assigned">WO · Tech Assigned</option>
+          <option value="wo:Tech Working on It">WO · Tech Working on It</option>
+          <option value="wo:Completed">WO · Completed</option>
+        </optgroup>
       </select>
       <button type="button" class="small" id="resetDemoData">Reset demo data</button>
     </div>
@@ -281,6 +298,11 @@ button.ro-create:hover,button.ro-create:focus-visible{background:#185a36}
               <textarea id="roCorrection" rows="2" maxlength="600" placeholder="Technician enters the correction performed"></textarea>
             </div>
           </section>
+          <div class="queue-wo-status" id="roWoStatusWrap">
+            <label for="roWoStatus">Work order status</label>
+            <select id="roWoStatus"></select>
+            <span class="muted" id="roWoStatusNote" style="font-size:12.5px">Saved in this browser with the queue.</span>
+          </div>
           <div class="k" style="margin-top:14px;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)">Lifecycle</div>
           <ol class="ro-stages" id="roStages" aria-label="Repair order lifecycle"></ol>
           <div class="ro-stage-actions">
@@ -438,6 +460,21 @@ button.ro-create:hover,button.ro-create:focus-visible{background:#185a36}
     return b.open + ' open · ' + b.tickets + ' ticket' + (b.tickets === 1 ? '' : 's') + ' · ' + b.workOrders + ' work order' + (b.workOrders === 1 ? '' : 's');
   }
   function statusClass(st){ return st === 'New' ? 'q-new' : st === 'Triaged' ? 'q-triaged' : st === 'Converted to WO' ? 'q-wo' : 'q-closed'; }
+  // Work order statuses: exactly the approved Open Ticket board list; a closed work order is Completed.
+  var WO_STATUSES = ['Waiting for Parts', 'Waiting for Tech', 'Waiting for Approval', 'Tech Assigned', 'Tech Working on It'];
+  var WO_CLOSED_STATUS = 'Completed';
+  var NEW_WO_STATUS = 'Waiting for Approval';
+  function isWorkOrderItem(it){ return !!it.workOrder && (it.status === 'Converted to WO' || it.status === 'Closed'); }
+  function woStatusOf(it){
+    if (!isWorkOrderItem(it)) return null;
+    if (it.status === 'Closed') return WO_CLOSED_STATUS;
+    var s = it.workOrder.woStatus;
+    // Work orders saved before statuses existed (or with an unknown value) show the new-work-order status.
+    return WO_STATUSES.indexOf(s) >= 0 ? s : NEW_WO_STATUS;
+  }
+  function woStatusClass(s){
+    return s === 'Waiting for Parts' ? 'q-wo-parts' : s === 'Waiting for Tech' ? 'q-wo-tech' : s === 'Waiting for Approval' ? 'q-wo-approval' : s === 'Tech Assigned' ? 'q-wo-assigned' : s === 'Tech Working on It' ? 'q-wo-working' : 'q-wo-done';
+  }
   function queueTitleFor(it){
     if (it.title) return it.title;
     var first = String(it.text || '').split('\n').map(function(l){ return l.trim(); }).filter(Boolean)[0] || 'Ticket';
@@ -452,6 +489,7 @@ button.ro-create:hover,button.ro-create:focus-visible{background:#185a36}
     var shown = items.filter(function(it){
       if (filter === 'all') return true;
       if (filter === 'open') return it.status !== 'Closed';
+      if (filter.indexOf('wo:') === 0) return isWorkOrderItem(it) && woStatusOf(it) === filter.slice(3);
       return it.status === filter;
     });
     var order = { 'New': 0, 'Triaged': 1, 'Converted to WO': 2, 'Closed': 3 };
@@ -471,6 +509,7 @@ button.ro-create:hover,button.ro-create:focus-visible{background:#185a36}
       li.className = 'queue-row' + (it.id === currentQueueId ? ' on' : '');
       li.setAttribute('data-queue-id', it.id);
       li.setAttribute('data-status', it.status);
+      if (isWorkOrderItem(it)) li.setAttribute('data-wo-status', woStatusOf(it));
       li.setAttribute('data-account', it.accountId || '');
       var main = document.createElement('div');
       var btn = document.createElement('button');
@@ -491,21 +530,32 @@ button.ro-create:hover,button.ro-create:focus-visible{background:#185a36}
       }
       if (it.workOrder && it.workOrder.roNumber) {
         var ro = document.createElement('span');
-        ro.textContent = it.workOrder.roNumber + (it.workOrder.stages ? ' · ' + it.workOrder.stages[it.workOrder.stageIndex] : '');
+        ro.textContent = it.workOrder.roNumber + (it.workOrder.stages && it.status !== 'Closed' ? ' · ' + it.workOrder.stages[it.workOrder.stageIndex] : '');
         sub.appendChild(ro);
       }
       main.appendChild(sub);
       li.appendChild(main);
       var side = document.createElement('div'); side.className = 'queue-side';
       var kind = document.createElement('span'); kind.className = 'queue-kind';
-      kind.textContent = it.status === 'Converted to WO' ? 'Work order' : 'Ticket';
-      var st = document.createElement('span'); st.className = 'q-status ' + statusClass(it.status); st.textContent = it.status;
+      var isWo = isWorkOrderItem(it);
+      kind.textContent = isWo ? 'Work order' : 'Ticket';
+      var st = document.createElement('span');
+      if (isWo) {
+        // Work orders show their own status badge instead of "Converted to WO".
+        st.className = 'q-status ' + woStatusClass(woStatusOf(it)); st.textContent = woStatusOf(it);
+      } else {
+        st.className = 'q-status ' + statusClass(it.status); st.textContent = it.status;
+      }
       side.appendChild(kind); side.appendChild(st);
       if (it.status !== 'Closed') {
         var close = document.createElement('button');
         close.type = 'button'; close.className = 'small queue-close'; close.textContent = 'Close';
         close.setAttribute('aria-label', 'Close ' + queueTitleFor(it));
-        close.addEventListener('click', function(){ updateQueueItem(it.id, { status: 'Closed' }); renderQueue(); renderAccountChips(); });
+        close.addEventListener('click', function(){
+          if (isWorkOrderItem(it)) updateQueueItem(it.id, { status: 'Closed', workOrder: Object.assign({}, it.workOrder, { woStatus: WO_CLOSED_STATUS }) });
+          else updateQueueItem(it.id, { status: 'Closed' });
+          renderQueue(); renderAccountChips();
+        });
         side.appendChild(close);
       }
       li.appendChild(side);
@@ -526,7 +576,7 @@ button.ro-create:hover,button.ro-create:focus-visible{background:#185a36}
       b.type = 'button'; b.className = 'chip' + (it.id === currentQueueId ? ' on' : '');
       b.setAttribute('data-queue-id', it.id);
       b.setAttribute('data-status', it.status);
-      b.textContent = queueTitleFor(it) + (it.status === 'Converted to WO' ? ' · WO' : '');
+      b.textContent = queueTitleFor(it) + (it.status === 'Converted to WO' ? ' · WO · ' + woStatusOf(it) : '');
       b.addEventListener('click', function(){ openQueueItem(it.id); });
       box.appendChild(b);
     });
@@ -604,7 +654,10 @@ button.ro-create:hover,button.ro-create:focus-visible{background:#185a36}
   function saveCreatedWorkOrder(){
     var it = findQueueItem(currentQueueId);
     if (!it || !roSession.repairOrder) return;
+    // Newly created work orders start at Waiting for Approval.
+    roSession.repairOrder = Object.assign({}, roSession.repairOrder, { woStatus: NEW_WO_STATUS });
     updateQueueItem(it.id, { status: 'Converted to WO', workOrder: roSession.repairOrder });
+    renderRepairOrder();
     renderQueue();
     renderAccountChips();
   }
@@ -620,6 +673,28 @@ button.ro-create:hover,button.ro-create:focus-visible{background:#185a36}
   $('resetDemoData').addEventListener('click', function(){
     try { window.localStorage.removeItem(QUEUE_KEY); } catch (e) {}
     window.location.reload();
+  });
+  function renderWoStatusControl(ro){
+    var sel = $('roWoStatus');
+    if (!sel) return;
+    var it = findQueueItem(currentQueueId);
+    var closed = !!(it && it.status === 'Closed' && it.workOrder);
+    var current = closed ? WO_CLOSED_STATUS : (WO_STATUSES.indexOf(ro.woStatus) >= 0 ? ro.woStatus : NEW_WO_STATUS);
+    sel.innerHTML = '';
+    (closed ? [WO_CLOSED_STATUS] : WO_STATUSES).forEach(function(s){
+      var o = document.createElement('option'); o.value = s; o.textContent = s; sel.appendChild(o);
+    });
+    sel.value = current;
+    sel.disabled = closed;
+  }
+  $('roWoStatus').addEventListener('change', function(){
+    var v = $('roWoStatus').value;
+    var it = findQueueItem(currentQueueId);
+    if (WO_STATUSES.indexOf(v) < 0 || !it || !roSession.repairOrder || it.status !== 'Converted to WO') { renderRepairOrder(); return; }
+    roSession.repairOrder = Object.assign({}, roSession.repairOrder, { woStatus: v });
+    updateQueueItem(it.id, { workOrder: roSession.repairOrder });
+    renderQueue();
+    renderAccountChips();
   });
   $('roCause').addEventListener('change', saveRoEdits);
   $('roCorrection').addEventListener('change', saveRoEdits);
@@ -673,6 +748,7 @@ button.ro-create:hover,button.ro-create:focus-visible{background:#185a36}
       else if (i === ro.stageIndex) { li.className = 'current'; li.setAttribute('aria-current', 'step'); }
       ol.appendChild(li);
     });
+    renderWoStatusControl(ro);
     $('roStageLabel').textContent = 'Current stage: ' + ro.stages[ro.stageIndex] + ' (' + (ro.stageIndex + 1) + ' of ' + ro.stages.length + ')';
     $('roAdvance').disabled = ro.stageIndex >= ro.stages.length - 1;
     $('roAdvance').hidden = ro.stageIndex >= ro.stages.length - 1;

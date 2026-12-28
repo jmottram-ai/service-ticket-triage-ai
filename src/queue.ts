@@ -19,6 +19,27 @@ export const QUEUE_SEED_SCRIPT_ID = "queue-seed";
 export type QueueStatus = "New" | "Triaged" | "Converted to WO" | "Closed";
 export const QUEUE_STATUSES: QueueStatus[] = ["New", "Triaged", "Converted to WO", "Closed"];
 
+/**
+ * Work order statuses: exactly Jason's approved Open Ticket board list.
+ * A closed work order is "Completed". No other work order statuses are used.
+ */
+export type WorkOrderStatus =
+  | "Waiting for Parts"
+  | "Waiting for Tech"
+  | "Waiting for Approval"
+  | "Tech Assigned"
+  | "Tech Working on It";
+export const WO_STATUSES: WorkOrderStatus[] = [
+  "Waiting for Parts",
+  "Waiting for Tech",
+  "Waiting for Approval",
+  "Tech Assigned",
+  "Tech Working on It",
+];
+export const WO_CLOSED_STATUS = "Completed" as const;
+/** A work order just created by the explicit Create Work Order click awaits customer approval of the estimate. */
+export const NEW_WO_STATUS: WorkOrderStatus = "Waiting for Approval";
+
 export interface MapAccountSeed {
   id: string;
   name: string;
@@ -59,6 +80,8 @@ export const MAP_ACCOUNTS: MapAccountSeed[] = [
 export interface QueueWorkOrder extends RepairOrder {
   /** Technician-entered 3 Cs for seeded work orders (already worked). */
   stageName?: string;
+  /** Work order status from the approved board list (or "Completed" once closed). */
+  woStatus?: WorkOrderStatus | typeof WO_CLOSED_STATUS;
 }
 
 export interface QueueItem {
@@ -110,6 +133,19 @@ const TECH_CORRECTIONS = [
   "Cleaned radiator core, replaced fan belt, verified coolant temperature.",
 ];
 
+/**
+ * Deterministic, realistic status for a seeded open work order, tied to its lifecycle stage:
+ * Intake / Estimate -> Waiting for Approval, Customer Approval -> Waiting for Tech or Waiting for Parts,
+ * Scheduled -> Tech Assigned or Tech Working on It.
+ */
+export function seededWoStatus(stageIndex: number, hash: number, index: number): WorkOrderStatus {
+  // Independent of stageIndex (which is (hash + index) % 4), so both alternatives occur.
+  const alt = Math.floor((hash + index) / 4) % 2 === 1;
+  if (stageIndex <= 1) return "Waiting for Approval";
+  if (stageIndex === 2) return alt ? "Waiting for Parts" : "Waiting for Tech";
+  return alt ? "Tech Working on It" : "Tech Assigned";
+}
+
 function seededWorkOrder(item: { text: string }, accountName: string, index: number, hash: number): QueueWorkOrder {
   const triage = demoTriage(item.text);
   const ro = buildRepairOrder(triage, { accountName, ticketText: item.text, mode: "demo" });
@@ -121,6 +157,7 @@ function seededWorkOrder(item: { text: string }, accountName: string, index: num
     correction: TECH_CORRECTIONS[pick]!,
     stageIndex,
     stageName: RO_STAGES[stageIndex],
+    woStatus: seededWoStatus(stageIndex, hash, index),
   };
 }
 
