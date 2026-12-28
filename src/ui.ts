@@ -124,6 +124,14 @@ button.ro-create:hover,button.ro-create:focus-visible{background:#185a36}
 .ro-stages li.current:before{box-shadow:0 0 0 4px #d6e6f5}
 .ro-stage-actions{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px}
 .ro-lines td:first-child{white-space:nowrap}
+.ro-3cs{margin-top:14px;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.ro-3cs-title{padding:7px 12px;background:#eef4fa;color:var(--brand);font-size:12px;font-weight:800;letter-spacing:.04em;text-transform:uppercase}
+.ro-c{padding:10px 12px;border-top:1px solid var(--line)}
+.ro-c label,.ro-c .k{display:block;margin:0 0 4px;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+.ro-c label span,.ro-c .k span{font-weight:500;text-transform:none;letter-spacing:0}
+.ro-complaint{font-weight:600}
+.ro-c textarea{min-height:0;resize:vertical;font-family:inherit;font-size:14px;padding:8px 10px}
+.ro-c .muted{margin-top:4px}
 @media(max-width:600px){.ro-fields{grid-template-columns:1fr}.ro-cue{margin-left:12px;margin-right:12px}
 .ro-stages{grid-template-columns:1fr;gap:0;margin-top:8px}
 .ro-stages li{text-align:left;padding:4px 0 4px 28px;font-size:13px}
@@ -198,7 +206,7 @@ button.ro-create:hover,button.ro-create:focus-visible{background:#185a36}
       <div class="card ro-card" id="woCard" style="margin-bottom:12px">
         <h2>Simulated Repair Order <span class="new-badge">New</span></h2>
         <div id="woPrompt">
-          <div class="muted">Turn this triaged ticket into a simulated repair order: RO number, account, equipment, complaint summary, lifecycle stages, warranty flag, and parts &amp; labor lines. Nothing is created until you click.</div>
+          <div class="muted">Turn this triaged ticket into a simulated repair order: RO number, account, equipment, the 3 Cs (Complaint, Cause, Correction), lifecycle stages, warranty flag, and parts &amp; labor lines. Nothing is created until you click.</div>
           <button type="button" class="ro-create" id="createWorkOrder">Create Work Order</button>
         </div>
         <div id="repairOrder" data-ro-created="false" hidden aria-live="polite">
@@ -211,8 +219,23 @@ button.ro-create:hover,button.ro-create:focus-visible{background:#185a36}
             <div><div class="k">Equipment / Unit</div><div id="roEquip"></div></div>
             <div><div class="k">Priority / Category</div><div id="roPriority"></div></div>
             <div><div class="k">Opened from</div><div id="roSource"></div></div>
-            <div class="full"><div class="k">Complaint / Triage Summary</div><div id="roComplaint"></div></div>
           </div>
+          <section class="ro-3cs" aria-label="3 Cs: Complaint, Cause, Correction">
+            <div class="ro-3cs-title">3 Cs · Complaint / Cause / Correction</div>
+            <div class="ro-c">
+              <div class="k">Complaint <span>· summarized from the customer's notes</span></div>
+              <div class="ro-complaint" id="roComplaint"></div>
+              <div class="muted" id="roComplaintSource"></div>
+            </div>
+            <div class="ro-c">
+              <label for="roCause">Cause <span>· technician entry</span></label>
+              <textarea id="roCause" rows="2" maxlength="600" placeholder="Technician enters the cause found"></textarea>
+            </div>
+            <div class="ro-c">
+              <label for="roCorrection">Correction <span>· technician entry</span></label>
+              <textarea id="roCorrection" rows="2" maxlength="600" placeholder="Technician enters the correction performed"></textarea>
+            </div>
+          </section>
           <div class="k" style="margin-top:14px;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)">Lifecycle</div>
           <ol class="ro-stages" id="roStages" aria-label="Repair order lifecycle"></ol>
           <div class="ro-stage-actions">
@@ -246,6 +269,7 @@ button.ro-create:hover,button.ro-create:focus-visible{background:#185a36}
   var lastResponse = null;
   var roSession = createRoSession();
   var roTicketText = '';
+  var shownRoNumber = null;
   var PRIO_COLOR = {P1:'var(--p1)',P2:'var(--p2)',P3:'var(--p3)',P4:'var(--p4)'};
 
   function mode(){ return document.querySelector('input[name=mode]:checked').value; }
@@ -320,9 +344,17 @@ button.ro-create:hover,button.ro-create:focus-visible{background:#185a36}
     panel.setAttribute('data-ro-created', ro ? 'true' : 'false');
     $('woPrompt').hidden = !!ro;
     if (!ro) {
-      ['roNumber','roAccount','roEquip','roPriority','roSource','roComplaint','roWarranty','roStageLabel'].forEach(function(id){ $(id).textContent = ''; });
+      ['roNumber','roAccount','roEquip','roPriority','roSource','roComplaint','roComplaintSource','roWarranty','roStageLabel'].forEach(function(id){ $(id).textContent = ''; });
+      $('roCause').value = ''; $('roCorrection').value = '';
+      shownRoNumber = null;
       $('roStages').innerHTML = ''; $('roLines').innerHTML = '';
       return;
+    }
+    if (shownRoNumber !== ro.roNumber) {
+      // New repair order: Cause and Correction start blank for the technician.
+      $('roCause').value = ro.cause || '';
+      $('roCorrection').value = ro.correction || '';
+      shownRoNumber = ro.roNumber;
     }
     $('roNumber').textContent = ro.roNumber;
     $('roAccount').textContent = ro.accountName;
@@ -330,6 +362,7 @@ button.ro-create:hover,button.ro-create:focus-visible{background:#185a36}
     $('roPriority').textContent = (ro.priority ? ro.priority + ' · ' : '') + ro.category;
     $('roSource').textContent = accountLink && accountLink.accountId ? 'Territory Map account link' : 'Triage workspace';
     $('roComplaint').textContent = ro.complaint;
+    $('roComplaintSource').textContent = ro.complaintSource === 'live-ai-summary' ? 'Complaint summarized by Live AI from the ticket notes.' : 'Complaint summarized in Demo Mode from the ticket notes.';
     var flag = $('roWarranty');
     flag.textContent = ro.warranty.label;
     flag.className = 'ro-flag ' + (ro.warranty.flagged ? 'on' : 'off');
@@ -428,7 +461,7 @@ button.ro-create:hover,button.ro-create:focus-visible{background:#185a36}
     roSession = reduceRoSession(roSession, {
       type: 'clickCreateWorkOrder',
       triage: lastResponse.result,
-      context: { accountName: accountLink && accountLink.accountId ? accountLink.accountName : null, ticketText: roTicketText }
+      context: { accountName: accountLink && accountLink.accountId ? accountLink.accountName : null, ticketText: roTicketText, mode: lastResponse.meta && lastResponse.meta.mode }
     });
     renderRepairOrder();
     if (roSession.repairOrder) $('repairOrder').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
