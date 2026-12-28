@@ -341,3 +341,122 @@ test("browser: no script errors and preserved back link, analytics beacon", asyn
     assert.deepEqual(cdp.errors, []);
   } finally { await page.close(); }
 });
+
+// ---------------------------------------------------------------------------
+// 3 Cs: Complaint / Cause / Correction
+// ---------------------------------------------------------------------------
+
+import { summarizeComplaintDemo, resolveComplaint } from "../src/repair-order.ts";
+
+const normText = (s: string) => s.replace(/\s+/g, " ").trim().toLowerCase();
+
+test("3 Cs: after the click, Complaint is a filled summary, shorter than and not identical to the raw notes", () => {
+  for (const sample of SAMPLE_TICKETS) {
+    let s = reduceRoSession(createRoSession(), { type: "triage", ticketKey: sample.id });
+    assert.equal(s.repairOrder, null);
+    s = reduceRoSession(s, { type: "clickCreateWorkOrder", triage: demoTriage(sample.text), context: { ticketText: sample.text } });
+    const ro = s.repairOrder!;
+    assert.ok(ro, sample.id);
+    assert.ok(ro.complaint.trim().length > 0, sample.id + ": complaint filled");
+    assert.ok(ro.complaint.length < sample.text.trim().length, sample.id + ": complaint shorter than raw notes");
+    assert.notEqual(normText(ro.complaint), normText(sample.text), sample.id + ": complaint is not a raw copy");
+    assert.equal((ro.complaint.match(/[.!?](\s|$)/g) || []).length <= 2, true, sample.id + ": one short sentence");
+    assert.equal(ro.complaintSource, "demo-summary");
+    assert.doesNotMatch(ro.complaint, /\$|price|pricing|margin/i);
+  }
+});
+
+test("3 Cs: Cause and Correction start empty on a newly created repair order", () => {
+  for (const sample of SAMPLE_TICKETS) {
+    let s = reduceRoSession(createRoSession(), { type: "triage" });
+    s = reduceRoSession(s, { type: "clickCreateWorkOrder", triage: demoTriage(sample.text), context: { ticketText: sample.text } });
+    assert.equal(s.repairOrder!.cause, "");
+    assert.equal(s.repairOrder!.correction, "");
+  }
+});
+
+test("3 Cs: Complaint summarizer is deterministic and condenses short one-line notes without copying them", () => {
+  const text = SAMPLE_TICKETS[0]!.text;
+  assert.equal(summarizeComplaintDemo(text), summarizeComplaintDemo(text));
+  for (const short of ["The pump is leaking.", "machine broken", "leak"]) {
+    const c = summarizeComplaintDemo(short);
+    assert.ok(c.length < short.length, short);
+    assert.notEqual(normText(c), normText(short));
+  }
+});
+
+test("3 Cs: Live AI summary may be used, with the deterministic summarizer as fallback", () => {
+  const text = SAMPLE_TICKETS[0]!.text;
+  const live = resolveComplaint(text, { faultSummary: "Skid steer down: left lift cylinder leaking hydraulic oil, lift arms will not hold." }, "live");
+  assert.equal(live.source, "live-ai-summary");
+  assert.ok(live.complaint.length < text.length);
+  const rawCopy = resolveComplaint(text, { faultSummary: text }, "live");
+  assert.equal(rawCopy.source, "demo-summary");
+  assert.equal(rawCopy.complaint, summarizeComplaintDemo(text));
+  const missing = resolveComplaint(text, { faultSummary: "" }, "live");
+  assert.equal(missing.source, "demo-summary");
+  const demo = resolveComplaint(text, { faultSummary: "Skid steer down: left lift cylinder leaking." }, "demo");
+  assert.equal(demo.source, "demo-summary");
+});
+
+const CS_STATE = `(() => {
+  const p = document.getElementById('repairOrder');
+  const c = document.getElementById('roComplaint');
+  const cause = document.getElementById('roCause');
+  const corr = document.getElementById('roCorrection');
+  return {
+    created: p.getAttribute('data-ro-created'),
+    visible: !p.hidden && p.offsetParent !== null,
+    roNumber: document.getElementById('roNumber').textContent,
+    complaint: c ? c.textContent : null,
+    cause: cause ? cause.value : null,
+    correction: corr ? corr.value : null,
+    labels: Array.prototype.map.call(document.querySelectorAll('.ro-3cs .k, .ro-3cs label'), (e) => e.textContent.trim().split(' ')[0]),
+    notes: document.getElementById('text').value,
+    overflow: document.documentElement.scrollWidth > window.innerWidth
+  };
+})()`;
+
+for (const [label, width, path] of [["desktop", 1280, "/"], ["mobile", 390, "/"], ["desktop deep link", 1280, DEEP_LINK], ["mobile deep link", 390, DEEP_LINK]] as const) {
+  test(`browser 3 Cs (${label}): no RO or Complaint before the click; after it, summarized Complaint and empty Cause/Correction`, async (t) => {
+    if (!cdp) return t.skip("Chrome not available");
+    const page = await openPage(path, width, width < 600 ? 844 : 900);
+    try {
+      let st = await page.eval<any>(CS_STATE);
+      assertNoRo(st, "on load (" + label + ")");
+      assert.equal(st.complaint, "", "Complaint must be empty before the click");
+      await triageFirstSample(page);
+      st = await page.eval<any>(CS_STATE);
+      assertNoRo(st, "after triage (" + label + ")");
+      assert.equal(st.complaint, "", "Complaint fills only when Create Work Order is clicked");
+      assert.equal(st.cause, "");
+      assert.equal(st.correction, "");
+
+      await page.eval("document.getElementById('createWorkOrder').click()");
+      await waitFor(() => page.eval<boolean>("document.getElementById('repairOrder').getAttribute('data-ro-created') === 'true'"));
+      st = await page.eval<any>(CS_STATE);
+      assert.equal(st.visible, true);
+      assert.deepEqual(st.labels, ["Complaint", "Cause", "Correction"]);
+      assert.ok(st.complaint.length > 0, "Complaint filled after click");
+      assert.ok(st.complaint.length < st.notes.trim().length, "Complaint shorter than raw notes: " + st.complaint);
+      assert.notEqual(normText(st.complaint), normText(st.notes));
+      assert.equal(st.cause, "", "Cause starts empty");
+      assert.equal(st.correction, "", "Correction starts empty");
+      assert.equal(st.overflow, false, "no horizontal scroll");
+
+      // Tech entries are editable and survive a stage advance (session-only).
+      await page.eval("(() => { const a = document.getElementById('roCause'); a.value = 'Rod seal worn'; a.dispatchEvent(new Event('input')); const b = document.getElementById('roCorrection'); b.value = 'Replaced rod seal kit'; b.dispatchEvent(new Event('input')); document.getElementById('roAdvance').click(); })()");
+      st = await page.eval<any>(CS_STATE);
+      assert.equal(st.cause, "Rod seal worn");
+      assert.equal(st.correction, "Replaced rod seal kit");
+    } finally { await page.close(); }
+  });
+}
+
+test("README mentions the 3 Cs", () => {
+  const readme = readFileSync(new URL("../README.md", import.meta.url), "utf8");
+  assert.match(readme, /3 Cs/);
+  assert.match(readme, /Complaint/);
+  assert.match(readme, /Cause/);
+  assert.match(readme, /Correction/);
+});

@@ -43,10 +43,14 @@ After a ticket is triaged, the results column shows a **Simulated Repair Order**
 | RO number | Deterministic synthetic number, e.g. `RO-286136` |
 | Account | The `?account=` account name when opened from Territory Coverage Map AI, otherwise the synthetic customer named in the ticket |
 | Equipment / unit | Equipment type, model, unit/serial, and hours from the triage result |
-| Complaint / triage summary | The triage fault summary |
+| 3 Cs: Complaint | Filled in only when **Create Work Order** is clicked. A concise one-sentence summary of the customer's ticket notes, not a raw copy. Demo Mode uses a deterministic, zero-cost summarizer; Live AI (BYOK) may supply its summary, with the Demo Mode summarizer as the fallback |
+| 3 Cs: Cause | Starts blank; editable field for the technician (kept only for the browser session) |
+| 3 Cs: Correction | Starts blank; editable field for the technician (kept only for the browser session) |
 | Lifecycle stage tracker | Intake → Estimate → Customer Approval → Scheduled → Invoiced, starting at Intake, with a simulated **Advance stage** button |
 | Warranty flag | Flagged when the ticket is a warranty request or mentions warranty; otherwise "none detected" |
 | Simulated parts & labor summary | One labor line plus the probable parts with quantities |
+
+The repair order follows the industry-standard **3 Cs** structure with clean, separate **Complaint**, **Cause**, and **Correction** fields. The Complaint summary is produced only on the **Create Work Order** click.
 
 The repair order is never created by loading a sample, typing or pasting a ticket, opening a `?account=` deep link, or clicking **Triage ticket**. Loading another ticket, editing the ticket text, or triaging again clears any repair order that was created earlier. Nothing is stored on the server. The summary shows quantities only: no pricing, rates, margins, or totals.
 
