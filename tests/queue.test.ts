@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
-import { MAP_ACCOUNTS, buildSeedQueue, mapAccountUrl, openBreakdownFor, splitOpenCount } from "../src/queue.ts";
+import { MAP_ACCOUNTS, NEW_WO_STATUS, WO_CLOSED_STATUS, WO_STATUSES, buildSeedQueue, mapAccountUrl, openBreakdownFor, splitOpenCount } from "../src/queue.ts";
 import { handleRequest } from "../src/index.ts";
 import { parseAccountQuery } from "../src/account-context.ts";
 
@@ -77,4 +77,45 @@ test("queue UI has persistence, reset, statuses, and links back to the map accou
   // Only the explicit click handler converts a ticket.
   const clicks = html.match(/clickCreateWorkOrder/g) ?? [];
   assert.equal(clicks.length, 2); // reducer definition + the Create Work Order click handler
+});
+
+test("work order statuses come only from the approved list (closed work orders: Completed)", () => {
+  const approved = ["Waiting for Parts", "Waiting for Tech", "Waiting for Approval", "Tech Assigned", "Tech Working on It"];
+  assert.deepEqual([...WO_STATUSES], approved);
+  assert.equal(WO_CLOSED_STATUS, "Completed");
+  assert.equal(NEW_WO_STATUS, "Waiting for Approval");
+  const items = buildSeedQueue();
+  const wos = items.filter((i) => i.workOrder);
+  assert.ok(wos.length > 0);
+  const seen = new Set<string>();
+  for (const item of wos) {
+    assert.equal(item.status, "Converted to WO", item.id);
+    const s = item.workOrder!.woStatus as string;
+    assert.ok(approved.includes(s), item.id + " has unapproved WO status " + s);
+    seen.add(s);
+  }
+  for (const s of approved) assert.ok(seen.has(s), "seed uses " + s);
+  for (const item of items.filter((i) => !i.workOrder)) assert.equal(item.workOrder, null);
+  // Counts unchanged: Lone Star still 12 open = 8 tickets + 4 work orders.
+  assert.deepEqual(openBreakdownFor(items, "lone-star-pipeline"), { open: 12, tickets: 8, workOrders: 4 });
+  for (const account of MAP_ACCOUNTS) {
+    const b = openBreakdownFor(items, account.id);
+    assert.deepEqual(b, splitOpenCount(account.openCount), account.id);
+  }
+});
+
+test("queue UI shows WO status badges, a WO status filter, and starts new work orders at Waiting for Approval", async () => {
+  const res = await handleRequest(new Request("https://example.test/?account=lone-star-pipeline"));
+  const html = await res.text();
+  const seed = payloadFrom(html, "queue-seed");
+  const lone = seed.items.filter((i: any) => i.accountId === "lone-star-pipeline" && i.workOrder);
+  assert.equal(lone.length, 4);
+  for (const i of lone) assert.ok(WO_STATUSES.includes(i.workOrder.woStatus), i.workOrder.woStatus);
+  assert.match(html, /st\.textContent = woStatusOf\(it\)/);
+  assert.match(html, /id="roWoStatus"/);
+  for (const s of [...WO_STATUSES, WO_CLOSED_STATUS]) assert.ok(html.includes('<option value="wo:' + s + '">WO · ' + s + "</option>"), s);
+  assert.match(html, /woStatus: NEW_WO_STATUS/);
+  assert.match(html, /woStatus: WO_CLOSED_STATUS/);
+  // Hard rule unchanged: only the explicit click creates a work order.
+  assert.equal((html.match(/clickCreateWorkOrder/g) ?? []).length, 2);
 });
