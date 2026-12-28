@@ -30,15 +30,16 @@ test("parseAccountQuery reads account, accountName, and openTickets", () => {
   assert.equal(parsed!.accountName, "Heartland Earthworks");
   assert.equal(parsed!.openTickets, 9);
   assert.equal(parsed!.openTicketsProvided, true);
-  assert.equal(parsed!.tickets.length, 6);
+  assert.equal(parsed!.tickets.length, 9);
 });
 
 test("parseAccountQuery humanizes the slug when accountName is omitted", () => {
   const parsed = parseAccountQuery(new URLSearchParams("account=heartland-earthworks"));
   assert.ok(parsed);
   assert.equal(parsed!.accountName, "Heartland Earthworks");
-  assert.equal(parsed!.openTicketsProvided, false);
-  assert.ok(parsed!.tickets.length >= 3 && parsed!.tickets.length <= 6);
+  // Known map accounts use the shared repository count even when openTickets is omitted.
+  assert.equal(parsed!.openTicketsProvided, true);
+  assert.equal(parsed!.tickets.length, 9);
   assert.equal(parsed!.openTickets, parsed!.tickets.length);
 });
 
@@ -66,7 +67,7 @@ test("account ticket generation is deterministic and account-specific", () => {
   const b = generateAccountTickets("heartland-earthworks", "Heartland Earthworks", 9);
   const other = generateAccountTickets("north-star-excavating", "North Star Excavating", 7);
   assert.deepEqual(a, b);
-  assert.equal(a.length, 6);
+  assert.equal(a.length, 9);
   assert.match(a[0]!.text, /\bDOWN\b/);
   assert.equal(demoTriage(a[0]!.text).priority, "P1");
   assert.notDeepEqual(
@@ -127,7 +128,7 @@ test("GET /?account= injects a sanitized account payload and banner markup", asy
   assert.equal(payload.accountId, "heartland-earthworks");
   assert.equal(payload.accountName, "Heartland Earthworks");
   assert.equal(payload.openTickets, 9);
-  assert.equal(payload.tickets.length, 6);
+  assert.equal(payload.tickets.length, 9);
   assert.match(payload.tickets[0].text, /Heartland Earthworks/);
   assert.match(html, /accountBannerName'\)\.textContent/);
   assert.match(html, /b\.textContent = s\.title/);
@@ -148,7 +149,9 @@ test("GET / with XSS query values never reflects raw markup", async () => {
   assert.ok(payloadMatch);
   const payload = JSON.parse(payloadMatch![1]!);
   assert.equal(payload.accountName, "Heartland Earthworks");
-  assert.equal(payload.openTicketsProvided, false);
+  // The invalid openTickets value is ignored; the known account's repository count is used.
+  assert.equal(payload.openTicketsProvided, true);
+  assert.equal(payload.openTickets, 9);
   assert.doesNotMatch(JSON.stringify(payload), /<script|onerror|alert\(1\)/i);
 });
 

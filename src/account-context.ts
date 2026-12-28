@@ -7,6 +7,7 @@
  */
 
 import type { SampleTicket } from "./triage.ts";
+import { MAP_ACCOUNTS } from "./queue.ts";
 
 export const ACCOUNT_PAYLOAD_SCRIPT_ID = "account-deep-link";
 
@@ -146,7 +147,8 @@ export function parseOpenTickets(raw: string | null | undefined): number | null 
 
 function generatedTicketCount(accountId: string, openTickets: number | null): number {
   if (openTickets === 0) return 0;
-  if (openTickets !== null) return Math.min(MAX_GENERATED_TICKETS, Math.max(1, openTickets));
+  // Honor the full requested count (previously capped at 6, which hid tickets for larger accounts).
+  if (openTickets !== null) return Math.min(MAX_OPEN_TICKETS, Math.max(1, openTickets));
   return MIN_GENERATED_TICKETS + (hashAccountId(accountId) % (MAX_GENERATED_TICKETS - MIN_GENERATED_TICKETS + 1));
 }
 
@@ -184,7 +186,9 @@ export function parseAccountQuery(params: URLSearchParams): AccountDeepLink | nu
   if (!accountId) return null;
   const providedName = sanitizeAccountName(params.get("accountName"));
   const accountName = providedName ?? humanizeAccountSlug(accountId);
-  const parsedCount = parseOpenTickets(params.get("openTickets"));
+  const known = MAP_ACCOUNTS.find((a) => a.id === accountId);
+  // Known map accounts use the shared repository count, so the list always matches the map.
+  const parsedCount = known ? known.openCount : parseOpenTickets(params.get("openTickets"));
   const tickets = generateAccountTickets(accountId, accountName, parsedCount);
   const openTickets = parsedCount ?? tickets.length;
   return {

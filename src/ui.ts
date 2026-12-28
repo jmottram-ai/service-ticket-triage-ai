@@ -1,4 +1,5 @@
 import { accountPayloadScript, parseAccountQuery, type AccountDeepLink } from "./account-context.ts";
+import { queueSeedScript } from "./queue.ts";
 import { repairOrderClientScript } from "./repair-order.ts";
 
 /** Single-page static UI, served by the Worker at "/". No build step, no external assets. */
@@ -145,6 +146,27 @@ button.ro-create:hover,button.ro-create:focus-visible{background:#185a36}
 .parts-table td.qty:before{content:"Qty: ";color:var(--muted)}
 .parts-table td.notes{color:var(--muted);font-size:12.5px}
 }
+.queue-panel{max-width:1200px;margin:16px auto 0;padding:14px 16px;background:#fff;border:1px solid var(--line);border-radius:10px}
+.queue-head{display:flex;justify-content:space-between;gap:10px 16px;align-items:flex-start;flex-wrap:wrap}
+.queue-head h2{margin:0;font-size:15px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+.queue-tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.queue-tools select{width:auto;padding:6px 8px;font-size:13px}
+.queue-list{list-style:none;margin:10px 0 0;padding:0;display:flex;flex-direction:column;gap:6px;max-height:640px;overflow:auto}
+.queue-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center;border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:#f8fafc}
+.queue-row.on{border-color:var(--brand2);background:#eef4fa;box-shadow:inset 3px 0 0 var(--brand)}
+.queue-open{all:unset;cursor:pointer;font-weight:600;color:var(--brand);display:block}
+.queue-open:focus-visible{outline:2px solid var(--brand2);outline-offset:2px}
+.queue-sub{font-size:12.5px;color:var(--muted);display:flex;gap:6px 10px;flex-wrap:wrap;align-items:center;margin-top:2px}
+.queue-sub a{color:var(--brand2)}
+.queue-side{display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
+.q-status{font-size:12px;font-weight:700;border-radius:999px;padding:2px 9px;white-space:nowrap;border:1px solid transparent}
+.q-new{background:#e8f0fb;color:#1f4e79;border-color:#bcd0ea}
+.q-triaged{background:#fff4e0;color:#8a4b00;border-color:#f1d3a3}
+.q-wo{background:#e6f4ec;color:#1f6f43;border-color:#b7dcc6}
+.q-closed{background:#eceff2;color:#4b5b6b;border-color:#d5dbe1}
+.queue-kind{font-size:12px;color:var(--muted);white-space:nowrap}
+.queue-row .small{padding:3px 8px}
+@media(max-width:640px){.queue-row{grid-template-columns:1fr}.queue-side{justify-content:flex-start}}
 </style>
 </head>
 <body>
@@ -166,10 +188,33 @@ button.ro-create:hover,button.ro-create:focus-visible{background:#185a36}
     <div class="muted" id="accountBannerMeta"></div>
   </div>
   <div class="account-banner-actions">
-    <a id="backToMap" href="https://map.jmottram-ai.com">← Back to Territory Map</a>
+    <a id="backToMap" href="https://map.jmottram-ai.com/">← Back to Territory Map</a>
+    <a id="viewAccountOnMap" href="https://map.jmottram-ai.com/">View account on map</a>
     <button type="button" id="clearAccountFilter">Clear account filter</button>
   </div>
 </div>
+<section id="queuePanel" class="queue-panel" aria-label="Service queue">
+  <div class="queue-head">
+    <div>
+      <h2 id="queueTitle">Service queue · tickets &amp; work orders</h2>
+      <div class="muted" id="queueSummary"></div>
+    </div>
+    <div class="queue-tools">
+      <label for="queueStatusFilter" style="margin:0">Status</label>
+      <select id="queueStatusFilter">
+        <option value="open" selected>Open (tickets + work orders)</option>
+        <option value="all">All statuses</option>
+        <option value="New">New</option>
+        <option value="Triaged">Triaged</option>
+        <option value="Converted to WO">Converted to WO</option>
+        <option value="Closed">Closed</option>
+      </select>
+      <button type="button" class="small" id="resetDemoData">Reset demo data</button>
+    </div>
+  </div>
+  <ul class="queue-list" id="queueList"></ul>
+  <div class="muted" id="queueNote" style="margin-top:8px;font-size:12.5px">Saved in this browser only (synthetic demo data). A work order is created only when you click Create Work Order.</div>
+</section>
 <main>
   <section class="card">
     <h2>1 · Input</h2>
@@ -211,7 +256,7 @@ button.ro-create:hover,button.ro-create:focus-visible{background:#185a36}
         </div>
         <div id="repairOrder" data-ro-created="false" hidden aria-live="polite">
           <div class="ro-head">
-            <div><div class="ro-number" id="roNumber"></div><div class="ro-sim">Simulated repair order · synthetic demo data · not saved</div></div>
+            <div><div class="ro-number" id="roNumber"></div><div class="ro-sim">Simulated repair order · synthetic demo data · saved in this browser</div></div>
             <span class="ro-flag" id="roWarranty"></span>
           </div>
           <div class="ro-fields">
@@ -261,11 +306,13 @@ button.ro-create:hover,button.ro-create:focus-visible{background:#185a36}
 </main>
 <footer>Portfolio demo by Jason Mottram. All tickets, companies, equipment, and part numbers are synthetic. Triage output is a suggestion for a human coordinator to review.</footer>
 <script type="application/json" id="account-deep-link">null</script>
+<script type="application/json" id="queue-seed">null</script>
 <script>
 /*__REPAIR_ORDER_LIB__*/
 (function(){
   var $ = function(id){ return document.getElementById(id); };
   var samples = [];
+  var accountLink = readAccountDeepLink();
   var lastResponse = null;
   var roSession = createRoSession();
   var roTicketText = '';
@@ -302,7 +349,7 @@ button.ro-create:hover,button.ro-create:focus-visible{background:#185a36}
       b.type = 'button'; b.className = 'chip'; b.textContent = s.title;
       b.addEventListener('click', function(){
         if (accountMode) loadTicket(s, b);
-        else { roSession = reduceRoSession(roSession, { type: 'load', ticketKey: s.id || null }); renderRepairOrder(); $('text').value = s.text; $('count').textContent = String(s.text.length); }
+        else { currentQueueId = null; roSession = reduceRoSession(roSession, { type: 'load', ticketKey: s.id || null }); renderRepairOrder(); $('text').value = s.text; $('count').textContent = String(s.text.length); $('results').hidden = true; $('empty').hidden = false; renderQueue(); }
       });
       box.appendChild(b);
       if (accountMode && i === 0) loadTicket(s, b);
@@ -316,14 +363,267 @@ button.ro-create:hover,button.ro-create:focus-visible{background:#185a36}
   function applyAccountDeepLink(link){
     $('accountBanner').hidden = false;
     $('accountBannerName').textContent = link.accountName || '';
-    var n = Number(link.openTickets);
-    var countLabel = Number.isFinite(n) ? (n + ' open ticket' + (n === 1 ? '' : 's')) : '';
-    $('accountBannerMeta').textContent = countLabel;
-    $('sampleLabel').textContent = 'Open tickets for this account';
+    $('accountBannerMeta').textContent = breakdownLabel(breakdownFor(link.accountId));
+    $('backToMap').href = mapUrlFor(link.accountId);
+    $('viewAccountOnMap').href = mapUrlFor(link.accountId);
+    $('sampleLabel').textContent = 'Open tickets & work orders for this account';
     $('empty').innerHTML = 'Results will appear here. The first open ticket is loaded on the left; click <b>Triage ticket</b>.';
-    renderChips(link.tickets || [], true);
+    // Unknown account ids (not on the map): fall back to the generated tickets from the link.
+    var known = (seedData.items || []).some(function(it){ return it.accountId === link.accountId; });
+    if (!known) {
+      (link.tickets || []).forEach(function(t){
+        if (!queueStore.added.some(function(a){ return a.id === t.id; }) && !(seedData.items || []).some(function(x){ return x.id === t.id; })) {
+          seedData.items.push({ id: t.id, accountId: link.accountId, accountName: link.accountName, title: t.title, channel: t.channel, text: t.text, status: 'New', seeded: true, workOrder: null });
+        }
+      });
+    }
+    renderAccountChips();
+    var first = samples.filter(function(it){ return it.status !== 'Converted to WO'; })[0] || samples[0];
+    if (first) openQueueItem(first.id);
   }
-  var accountLink = readAccountDeepLink();
+  $('clearAccountFilter').addEventListener('click', function(){ window.location.href = '/'; });
+
+  // ---- Service queue: seeded tickets + work orders, with browser-saved changes ----
+  var QUEUE_KEY = 'triage-queue-v1';
+  var MAP_ORIGIN_URL = 'https://map.jmottram-ai.com';
+  var seedData = (function(){ try { return JSON.parse(($('queue-seed') || {}).textContent || 'null') || { accounts: [], items: [] }; } catch (e) { return { accounts: [], items: [] }; } })();
+  var queueStore = loadQueueStore();
+  var currentQueueId = null;
+  var queueAccountId = accountLink && accountLink.accountId ? accountLink.accountId : null;
+
+  function loadQueueStore(){
+    try {
+      var raw = window.localStorage.getItem(QUEUE_KEY);
+      var parsed = raw ? JSON.parse(raw) : null;
+      if (parsed && typeof parsed === 'object') return { patches: parsed.patches || {}, added: Array.isArray(parsed.added) ? parsed.added : [] };
+    } catch (e) {}
+    return { patches: {}, added: [] };
+  }
+  function saveQueueStore(){
+    try { window.localStorage.setItem(QUEUE_KEY, JSON.stringify(queueStore)); } catch (e) {}
+  }
+  function allQueueItems(){
+    var out = (seedData.items || []).map(function(s){
+      var p = queueStore.patches[s.id];
+      return p ? Object.assign({}, s, p) : s;
+    });
+    queueStore.added.forEach(function(a){ out.push(a); });
+    return out;
+  }
+  function findQueueItem(id){
+    if (!id) return null;
+    var all = allQueueItems();
+    for (var i = 0; i < all.length; i++) if (all[i].id === id) return all[i];
+    return null;
+  }
+  function updateQueueItem(id, patch){
+    for (var i = 0; i < queueStore.added.length; i++) {
+      if (queueStore.added[i].id === id) { queueStore.added[i] = Object.assign({}, queueStore.added[i], patch); saveQueueStore(); return; }
+    }
+    queueStore.patches[id] = Object.assign({}, queueStore.patches[id] || {}, patch);
+    saveQueueStore();
+  }
+  function isSeeded(id){ return (seedData.items || []).some(function(s){ return s.id === id; }); }
+  function mapUrlFor(accountId){ return accountId ? MAP_ORIGIN_URL + '/?account=' + encodeURIComponent(accountId) : MAP_ORIGIN_URL + '/'; }
+  function breakdownFor(accountId){
+    var tickets = 0, wos = 0;
+    allQueueItems().forEach(function(it){
+      if (accountId && it.accountId !== accountId) return;
+      if (it.status === 'Closed') return;
+      if (it.status === 'Converted to WO') wos++; else tickets++;
+    });
+    return { open: tickets + wos, tickets: tickets, workOrders: wos };
+  }
+  function breakdownLabel(b){
+    return b.open + ' open · ' + b.tickets + ' ticket' + (b.tickets === 1 ? '' : 's') + ' · ' + b.workOrders + ' work order' + (b.workOrders === 1 ? '' : 's');
+  }
+  function statusClass(st){ return st === 'New' ? 'q-new' : st === 'Triaged' ? 'q-triaged' : st === 'Converted to WO' ? 'q-wo' : 'q-closed'; }
+  function queueTitleFor(it){
+    if (it.title) return it.title;
+    var first = String(it.text || '').split('\n').map(function(l){ return l.trim(); }).filter(Boolean)[0] || 'Ticket';
+    return first.length > 70 ? first.slice(0, 67) + '...' : first;
+  }
+
+  function renderQueue(){
+    var list = $('queueList');
+    if (!list) return;
+    var filter = $('queueStatusFilter').value;
+    var items = allQueueItems().filter(function(it){ return !queueAccountId || it.accountId === queueAccountId; });
+    var shown = items.filter(function(it){
+      if (filter === 'all') return true;
+      if (filter === 'open') return it.status !== 'Closed';
+      return it.status === filter;
+    });
+    var order = { 'New': 0, 'Triaged': 1, 'Converted to WO': 2, 'Closed': 3 };
+    shown.sort(function(a, b){ return (order[a.status] - order[b.status]); });
+    var b = breakdownFor(queueAccountId);
+    var acct = queueAccountId ? (seedData.accounts || []).filter(function(a){ return a.id === queueAccountId; })[0] : null;
+    var acctName = queueAccountId ? ((accountLink && accountLink.accountName) || (acct && acct.name) || queueAccountId) : '';
+    $('queueTitle').textContent = queueAccountId ? ('Service queue · ' + acctName) : 'Service queue · tickets & work orders';
+    $('queueSummary').textContent = breakdownLabel(b) + (queueAccountId ? ' for this account' : ' across ' + (seedData.accounts || []).length + ' map accounts') + ' · showing ' + shown.length;
+    if (queueAccountId) $('accountBannerMeta').textContent = breakdownLabel(b);
+    list.innerHTML = '';
+    if (!shown.length) {
+      var li0 = document.createElement('li'); li0.className = 'muted'; li0.textContent = 'No items match this view.'; list.appendChild(li0);
+    }
+    shown.forEach(function(it){
+      var li = document.createElement('li');
+      li.className = 'queue-row' + (it.id === currentQueueId ? ' on' : '');
+      li.setAttribute('data-queue-id', it.id);
+      li.setAttribute('data-status', it.status);
+      li.setAttribute('data-account', it.accountId || '');
+      var main = document.createElement('div');
+      var btn = document.createElement('button');
+      btn.type = 'button'; btn.className = 'queue-open'; btn.textContent = queueTitleFor(it);
+      btn.addEventListener('click', function(){ openQueueItem(it.id); });
+      main.appendChild(btn);
+      var sub = document.createElement('div'); sub.className = 'queue-sub';
+      var who = document.createElement('span'); who.textContent = it.accountName || 'Unassigned';
+      sub.appendChild(who);
+      if (it.accountId) {
+        var a = document.createElement('a');
+        a.href = mapUrlFor(it.accountId);
+        a.textContent = 'View account on map';
+        a.className = 'queue-map-link';
+        sub.appendChild(a);
+      } else if (!queueAccountId && it.accountId === null && seedData.accounts) {
+        // unassigned submissions have no map account
+      }
+      if (it.workOrder && it.workOrder.roNumber) {
+        var ro = document.createElement('span');
+        ro.textContent = it.workOrder.roNumber + (it.workOrder.stages ? ' · ' + it.workOrder.stages[it.workOrder.stageIndex] : '');
+        sub.appendChild(ro);
+      }
+      main.appendChild(sub);
+      li.appendChild(main);
+      var side = document.createElement('div'); side.className = 'queue-side';
+      var kind = document.createElement('span'); kind.className = 'queue-kind';
+      kind.textContent = it.status === 'Converted to WO' ? 'Work order' : 'Ticket';
+      var st = document.createElement('span'); st.className = 'q-status ' + statusClass(it.status); st.textContent = it.status;
+      side.appendChild(kind); side.appendChild(st);
+      if (it.status !== 'Closed') {
+        var close = document.createElement('button');
+        close.type = 'button'; close.className = 'small queue-close'; close.textContent = 'Close';
+        close.setAttribute('aria-label', 'Close ' + queueTitleFor(it));
+        close.addEventListener('click', function(){ updateQueueItem(it.id, { status: 'Closed' }); renderQueue(); renderAccountChips(); });
+        side.appendChild(close);
+      }
+      li.appendChild(side);
+      list.appendChild(li);
+    });
+  }
+
+  function renderAccountChips(){
+    if (!queueAccountId) return;
+    var open = allQueueItems().filter(function(it){ return it.accountId === queueAccountId && it.status !== 'Closed'; });
+    var order = { 'New': 0, 'Triaged': 1, 'Converted to WO': 2 };
+    open.sort(function(a, b){ return (order[a.status] - order[b.status]); });
+    samples = open;
+    var box = $('samples');
+    box.innerHTML = '';
+    open.forEach(function(it){
+      var b = document.createElement('button');
+      b.type = 'button'; b.className = 'chip' + (it.id === currentQueueId ? ' on' : '');
+      b.setAttribute('data-queue-id', it.id);
+      b.setAttribute('data-status', it.status);
+      b.textContent = queueTitleFor(it) + (it.status === 'Converted to WO' ? ' · WO' : '');
+      b.addEventListener('click', function(){ openQueueItem(it.id); });
+      box.appendChild(b);
+    });
+  }
+
+  function showStoredResult(it){
+    if (!it.triage) return false;
+    render({ result: it.triage, priorityLabel: '', meta: { mode: 'demo', engine: 'saved in queue', latencyMs: 0 } }, true);
+    return true;
+  }
+
+  function openQueueItem(id){
+    var it = findQueueItem(id);
+    if (!it) return;
+    currentQueueId = id;
+    roTicketText = it.text;
+    $('text').value = it.text;
+    $('count').textContent = String(it.text.length);
+    $('error').hidden = true;
+    if (it.status === 'Converted to WO' && it.workOrder) {
+      // Viewing a work order that was already created earlier. Nothing new is created.
+      if (!showStoredResult(it)) { $('empty').hidden = true; $('results').hidden = false; }
+      roSession = { ticketKey: it.id, triaged: true, repairOrder: it.workOrder };
+      renderRepairOrder();
+    } else if (it.status === 'Triaged' && it.triage) {
+      roSession = { ticketKey: it.id, triaged: true, repairOrder: null };
+      showStoredResult(it);
+      renderRepairOrder();
+    } else {
+      roSession = reduceRoSession(roSession, { type: 'load', ticketKey: it.id });
+      renderRepairOrder();
+      $('results').hidden = true; $('empty').hidden = false;
+    }
+    renderQueue();
+    renderAccountChips();
+    Array.prototype.forEach.call($('samples').querySelectorAll('.chip'), function(c){ c.classList.toggle('on', c.getAttribute('data-queue-id') === id); });
+  }
+
+  function saveTriagedToQueue(resp){
+    var text = $('text').value.trim();
+    var it = findQueueItem(currentQueueId);
+    if (it && it.text !== text) it = null;
+    if (!it) {
+      var all = allQueueItems();
+      for (var i = 0; i < all.length; i++) if (all[i].text === text) { it = all[i]; break; }
+    }
+    if (it) {
+      currentQueueId = it.id;
+      if (it.status === 'New') updateQueueItem(it.id, { status: 'Triaged', triage: resp.result });
+      else if (it.status === 'Triaged') updateQueueItem(it.id, { triage: resp.result });
+      else updateQueueItem(it.id, { triage: resp.result });
+    } else {
+      var acct = queueAccountId ? (seedData.accounts || []).filter(function(a){ return a.id === queueAccountId; })[0] : null;
+      var id = 'submitted-' + Date.now().toString(36) + '-' + Math.floor(Math.random() * 1e6).toString(36);
+      queueStore.added.push({
+        id: id,
+        accountId: queueAccountId,
+        accountName: queueAccountId ? ((accountLink && accountLink.accountName) || (acct && acct.name) || queueAccountId) : 'Unassigned submission',
+        title: '',
+        channel: 'Submitted in triage',
+        text: text,
+        status: 'Triaged',
+        seeded: false,
+        workOrder: null,
+        triage: resp.result,
+        createdAt: new Date().toISOString()
+      });
+      currentQueueId = id;
+      saveQueueStore();
+    }
+    renderQueue();
+    renderAccountChips();
+  }
+
+  function saveCreatedWorkOrder(){
+    var it = findQueueItem(currentQueueId);
+    if (!it || !roSession.repairOrder) return;
+    updateQueueItem(it.id, { status: 'Converted to WO', workOrder: roSession.repairOrder });
+    renderQueue();
+    renderAccountChips();
+  }
+
+  function saveRoEdits(){
+    var it = findQueueItem(currentQueueId);
+    if (!it || !roSession.repairOrder || it.status !== 'Converted to WO') return;
+    roSession.repairOrder = Object.assign({}, roSession.repairOrder, { cause: $('roCause').value, correction: $('roCorrection').value });
+    updateQueueItem(it.id, { workOrder: roSession.repairOrder });
+  }
+
+  $('queueStatusFilter').addEventListener('change', renderQueue);
+  $('resetDemoData').addEventListener('click', function(){
+    try { window.localStorage.removeItem(QUEUE_KEY); } catch (e) {}
+    window.location.reload();
+  });
+  $('roCause').addEventListener('change', saveRoEdits);
+  $('roCorrection').addEventListener('change', saveRoEdits);
+  renderQueue();
   if (accountLink && accountLink.accountId) {
     roSession = reduceRoSession(roSession, { type: 'deepLink', ticketKey: accountLink.accountId });
     applyAccountDeepLink(accountLink);
@@ -332,7 +632,6 @@ button.ro-create:hover,button.ro-create:focus-visible{background:#185a36}
       renderChips(d.samples || [], false);
     });
   }
-  $('clearAccountFilter').addEventListener('click', function(){ window.location.href = '/'; });
 
   function esc(s){ return String(s == null ? '' : s); }
   function showError(msg){ $('error').textContent = msg; $('error').hidden = false; }
@@ -389,11 +688,14 @@ button.ro-create:hover,button.ro-create:focus-visible{background:#185a36}
     t.appendChild(tb); $('roLines').innerHTML = ''; $('roLines').appendChild(t);
   }
 
-  function render(resp){
+  function render(resp, restore){
     lastResponse = resp;
-    roTicketText = $('text').value.trim();
-    roSession = reduceRoSession(roSession, { type: 'triage', ticketKey: (resp.meta && resp.meta.matchedSampleId) || roSession.ticketKey });
-    renderRepairOrder();
+    if (!restore) {
+      roTicketText = $('text').value.trim();
+      roSession = reduceRoSession(roSession, { type: 'triage', ticketKey: (resp.meta && resp.meta.matchedSampleId) || roSession.ticketKey });
+      renderRepairOrder();
+      saveTriagedToQueue(resp);
+    }
     var r = resp.result;
     $('empty').hidden = true; $('results').hidden = false;
     var meta = resp.meta.mode === 'live' ? ('Live AI · ' + resp.meta.provider) : ('Demo Mode · ' + resp.meta.engine);
@@ -464,11 +766,14 @@ button.ro-create:hover,button.ro-create:focus-visible{background:#185a36}
       context: { accountName: accountLink && accountLink.accountId ? accountLink.accountName : null, ticketText: roTicketText, mode: lastResponse.meta && lastResponse.meta.mode }
     });
     renderRepairOrder();
-    if (roSession.repairOrder) $('repairOrder').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    if (roSession.repairOrder) { saveCreatedWorkOrder(); $('repairOrder').scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }
   });
   $('roAdvance').addEventListener('click', function(){
     roSession = reduceRoSession(roSession, { type: 'advanceStage' });
     renderRepairOrder();
+    var it = findQueueItem(currentQueueId);
+    if (it && roSession.repairOrder && it.status === 'Converted to WO') updateQueueItem(it.id, { workOrder: roSession.repairOrder });
+    renderQueue();
   });
 })();
 </script>
@@ -480,6 +785,8 @@ button.ro-create:hover,button.ro-create:focus-visible{background:#185a36}
 const REPAIR_ORDER_LIB_PLACEHOLDER = "/*__REPAIR_ORDER_LIB__*/";
 // Bake the shared repair-order lifecycle into the default UI once, so UI_HTML stays the served default page.
 UI_HTML = UI_HTML.replace(REPAIR_ORDER_LIB_PLACEHOLDER, () => repairOrderClientScript());
+const QUEUE_SEED_PLACEHOLDER = '<script type="application/json" id="queue-seed">null</script>';
+UI_HTML = UI_HTML.replace(QUEUE_SEED_PLACEHOLDER, () => queueSeedScript());
 const ACCOUNT_PAYLOAD_PLACEHOLDER = '<script type="application/json" id="account-deep-link">null</script>';
 
 /** Serves the default UI, or injects a sanitized account deep-link payload when ?account= is present. */
