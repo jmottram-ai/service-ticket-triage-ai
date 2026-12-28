@@ -1,14 +1,16 @@
 # Service Ticket & Quote Triage AI
 
-Turn a messy customer service email, breakdown report, or parts quote request into structured triage: **priority**, **category**, **equipment & fault summary**, **probable parts**, **recommended next action**, and a **ready-to-send customer draft reply**.
+Service ticket triage AI for equipment parts and service desks. Paste a messy breakdown email, service request, or parts quote and get priority, category, probable parts, a next step, and a draft reply.
 
-**Live demo:** <https://triage.jmottram-ai.com>  
-**Portfolio:** <https://jmottram-ai.com>  
+**Live demo:** [https://triage.jmottram-ai.com](https://triage.jmottram-ai.com)
+**Portfolio:** [https://jmottram-ai.com](https://jmottram-ai.com)
 **Write-up:** [How service ticket triage AI sorts a messy request](https://jmottram-ai.com/tools/service-ticket-triage/)
 
-Built as a single Cloudflare Worker with a static web UI. **Demo Mode is the default and costs $0 to run**, so anyone can try the live app without an API key. Visitors who want live LLM output can optionally bring their own OpenAI or Anthropic key (BYOK).
+![Triage result showing priority, probable parts, and a draft reply](docs/demo.gif)
 
-> All tickets, companies, people, equipment, and part numbers in this repo are synthetic.
+All tickets, companies, equipment, and part numbers are synthetic.
+
+Built as a single Cloudflare Worker with a static web UI. **Demo Mode is the default and costs $0 to run**, so anyone can try the live app without an API key. Visitors who want live LLM output can optionally bring their own OpenAI or Anthropic key (BYOK).
 
 ## The problem
 
@@ -34,7 +36,7 @@ That sorting takes time, and it varies by who is on shift. This app does the fir
 | Customer Draft Reply | Professional reply a coordinator can review and send |
 | Missing Info | Details to collect before proceeding (serial, hours, site, etc.) |
 
-## Simulated Repair Order view (New)
+## Simulated Repair Order view
 
 > HARD REQUIREMENT (Jason): the ticket must NOT auto-create the work order/RO. Loading, triaging, or deep-linking a ticket never creates one. The ticket shows an explicit, clearly labeled "Create Work Order" button; only clicking it creates the RO.
 
@@ -175,7 +177,7 @@ Hi, this is Mike with Red Cedar Contracting. Our skid steer (unit SS-214, about 
 | Compact track loader final drive: warranty claim inquiry | P3 | Warranty |
 | Forklift fleet: preventive maintenance schedule request | P3 | Preventive Maintenance |
 
-## Run locally
+## Run it
 
 Requires Node.js 22.18+ (for running TypeScript tests directly) and npm.
 
