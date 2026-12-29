@@ -73,4 +73,7 @@ button.primary:not(:disabled):hover{filter:brightness(1.08)}
 @media(min-width:1181px){header{padding-bottom:18px;grid-template-rows:auto auto 0}.header-links{grid-column:3;grid-row:1 / span 3;align-self:end}}
 /* Wider than Map's 1440px header container, Map centers its header content. Match that inset so the emblem stays put. */
 @media(min-width:1441px){header{padding-left:calc((100% - 1440px) / 2 + var(--gutter));padding-right:calc((100% - 1440px) / 2 + var(--gutter))}}
+
+/* Polish: wider than Map's 1440px container, the content below lines up with the header content (268-1652 at 1920). */
+@media(min-width:1441px){:root{--page:1440px}}
 `;
