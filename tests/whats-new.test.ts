@@ -36,6 +36,7 @@ test("what's new panel is closed in the served page and links to the roadmap in 
 test("the banner is gone and the work order line sits beside the Create Work Order button", async () => {
   const html = await getHtml();
   assert.doesNotMatch(html, /roCue|ro-cue|Simulated Repair Order view/);
+  assert.match(html, /#queueList:empty\{min-height:640px\}/, "queue space is held until it renders");
   assert.match(html, /<button type="button" class="ro-create" id="createWorkOrder" aria-describedby="createWorkOrderNote">Create Work Order<\/button><span class="ro-create-note" id="createWorkOrderNote">A work order is never created automatically\.<\/span>/);
 });
 
@@ -128,6 +129,7 @@ before(async () => {
 after(async () => {
   try { cdp?.ws.close(); } catch {}
   chrome?.kill("SIGKILL");
+  server.closeAllConnections();
   await new Promise<void>((r) => server.close(() => r()));
 });
 
