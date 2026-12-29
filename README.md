@@ -77,7 +77,7 @@ Every ticket, work order and past repair order for one of the 26 known customers
 
 A slim bar above the header links the three demos: Field Sales, Triage and Inventory. The current demo is marked. Links out to the other demos add `from=triage`.
 
-Arriving with `?from=field-sales` or `?from=inventory` shows a dismissible banner naming that demo, with a link back. The older `?from=map` is also accepted and shown as Field Sales. Any other value is ignored and never written into the page. On an account page only one back link is shown: for Field Sales, the banner's link replaces **← Back to Territory Map** until the banner is dismissed.
+Arriving with `?from=field-sales` or `?from=inventory` shows a dismissible banner naming that demo, with a link back. The older `?from=map` is also accepted and shown as Field Sales. Any other value is ignored and never written into the page. On an account page only one back link is shown: for Field Sales, the banner's link replaces **← Back to Field Sales** until the banner is dismissed.
 
 Both bars scroll away with the page. The styles, markup and script live in `src/suite-bar.ts`. To reuse them in another demo, copy the markup, `SUITE_BAR_CSS` and `SUITE_BAR_JS` and set that demo's id; without server rendering the script builds the banner itself.
 
@@ -85,7 +85,7 @@ Both bars scroll away with the page. The styles, markup and script live in `src/
 
 The **Customer** filter beside the status filter narrows the queue to one of the 26 customers. Customers are listed alphabetically with their open count, and the filter combines with the status filter. **Clear customer** beside the filter returns to **All customers**. It is the only clear control.
 
-The filter and `?account=` share one state. Arriving from the map selects that customer, and changing the filter updates the address without reloading or adding Back-button steps. The summary, repair order history, CRM links and **← Back to Territory Map** follow the selection, and new tickets are filed under it. If nothing matches, the queue says so and offers buttons to widen the view. An unknown but valid account id keeps its existing scoped view and can be cleared; a malformed one falls back to all customers.
+The filter and `?account=` share one state. Arriving from the map selects that customer, and changing the filter updates the address without reloading or adding Back-button steps. The summary, repair order history, CRM links and **← Back to Field Sales** follow the selection, and new tickets are filed under it. If nothing matches, the queue says so and offers buttons to widen the view. An unknown but valid account id keeps its existing scoped view and can be cleared; a malformed one falls back to all customers.
 
 ## Architecture
 

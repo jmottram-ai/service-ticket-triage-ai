@@ -215,7 +215,7 @@ html{scroll-padding-top:calc(var(--site-header-h,0px) + 12px)}
     <div class="muted" id="accountBannerMeta"></div>
   </div>
   <div class="account-banner-actions">
-    <a id="backToMap" href="https://map.jmottram-ai.com/">← Back to Territory Map</a>
+    <a id="backToMap" href="https://map.jmottram-ai.com/">← Back to Field Sales</a>
     <a id="viewAccountOnMap" href="https://map.jmottram-ai.com/">View account on map</a>
   </div>
 </div>

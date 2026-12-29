@@ -35,9 +35,9 @@ test("site emblem accessible name comes from the image alt, with no aria-label, 
   assert.doesNotMatch(a, /loading="lazy"/);
 });
 
-test("site emblem stays distinct from the Back to Territory Map link", async () => {
+test("site emblem stays distinct from the Back to Field Sales link", async () => {
   const { html } = await page("/?account=lone-star-pipeline");
-  assert.match(html, /id="backToMap" href="https:\/\/map\.jmottram-ai\.com\/">← Back to Territory Map<\/a>/);
+  assert.match(html, /id="backToMap" href="https:\/\/map\.jmottram-ai\.com\/">← Back to Field Sales<\/a>/);
   assert.doesNotMatch(html, /id="backToMap"[^>]*site-emblem/);
 });
 

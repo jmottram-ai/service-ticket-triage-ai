@@ -35,3 +35,16 @@ test("browser: headings keep the full name after the script runs", async (t) => 
       ["Lone Star Pipeline Services", "Service queue · Lone Star Pipeline Services"]);
   } finally { await page.close(); }
 });
+
+test("browser: a plain ?account= link goes back to Field Sales with the same customer", async (t) => {
+  if (!hasBrowser()) return t.skip("Chrome not available");
+  const page = await openPage("/?account=lone-star-pipeline");
+  try {
+    const [text, href, hidden] = await page.eval("(() => { const a = document.getElementById('backToMap'); return [a.textContent, a.href, a.hidden]; })()");
+    assert.equal(text, "← Back to Field Sales");
+    assert.equal(hidden, false);
+    const u = new URL(href);
+    assert.equal(u.origin, "https://map.jmottram-ai.com");
+    assert.equal(u.searchParams.get("account"), "lone-star-pipeline");
+  } finally { await page.close(); }
+});
