@@ -336,7 +336,13 @@ test("browser: no script errors and preserved back link, analytics beacon", asyn
     await triageFirstSample(page);
     await page.eval("document.getElementById('createWorkOrder').click()");
     const info = await page.eval<any>("({ back: document.querySelector('a.home-link').textContent, beacon: !!document.querySelector(\"script[data-cf-beacon*='53a13737f1c449678388060961bcebe1']\") })");
-    assert.equal(info.back.trim(), "← jmottram-ai.com");
+    const backLink = await page.eval<any>("(() => { const a = document.querySelector('a.home-link'); const img = a.querySelector('img.site-emblem'); return { href: a.getAttribute('href'), target: a.getAttribute('target'), name: img ? img.getAttribute('alt') : a.textContent.trim(), aria: a.getAttribute('aria-label'), title: a.getAttribute('title') }; })()");
+    assert.equal(info.back.trim(), "");
+    assert.equal(backLink.href, "https://jmottram-ai.com");
+    assert.equal(backLink.target, null);
+    assert.equal(backLink.name, "Back to jmottram-ai.com home");
+    assert.equal(backLink.aria, null);
+    assert.equal(backLink.title, null);
     assert.equal(info.beacon, true);
     assert.deepEqual(cdp.errors, []);
   } finally { await page.close(); }

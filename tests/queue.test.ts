@@ -70,7 +70,7 @@ test("queue UI has persistence, reset, statuses, and links back to the map accou
   assert.match(html, /localStorage\.removeItem\(QUEUE_KEY\)/);
   assert.match(html, /View account on map/);
   assert.match(html, /mapUrlFor\(link\.accountId\)/);
-  assert.match(html, /← jmottram-ai.com/);
+  assert.match(html, /<a class="home-link site-emblem-link" href="https:\/\/jmottram-ai.com">/);
   assert.match(html, /53a13737f1c449678388060961bcebe1/);
   assert.match(res.headers.get("content-security-policy") ?? "", /default-src 'none'/);
   assert.equal(mapAccountUrl("lone-star-pipeline"), "https://map.jmottram-ai.com/?account=lone-star-pipeline");

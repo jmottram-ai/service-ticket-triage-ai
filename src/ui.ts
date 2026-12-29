@@ -174,15 +174,29 @@ button.ro-create:hover,button.ro-create:focus-visible{background:#185a36}
 .queue-kind{font-size:12px;color:var(--muted);white-space:nowrap}
 .queue-row .small{padding:3px 8px}
 @media(max-width:640px){.queue-row{grid-template-columns:1fr}.queue-side{justify-content:flex-start}}
+.header-links{align-items:center}
+.home-link.site-emblem-link{flex:none;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;width:48px;height:48px;min-width:48px;min-height:48px;padding:3px;border-radius:50%;border:1.5px solid rgba(255,255,255,.8);background:radial-gradient(circle at 50% 35%,rgba(255,255,255,.26),rgba(255,255,255,.08));box-shadow:0 0 0 3px rgba(255,255,255,.14),0 2px 8px rgba(0,0,0,.25);color:#fff;text-decoration:none;white-space:normal;transition:border-color .15s ease,box-shadow .15s ease,background .15s ease,transform .15s ease}
+.home-link.site-emblem-link .site-emblem{display:block;width:40px;height:40px;object-fit:contain}
+.home-link.site-emblem-link:hover{background:radial-gradient(circle at 50% 35%,rgba(255,255,255,.42),rgba(255,255,255,.18));border-color:#fff;box-shadow:0 0 0 4px rgba(255,255,255,.32),0 4px 12px rgba(0,0,0,.3);transform:translateY(-1px)}
+.home-link.site-emblem-link:active{transform:translateY(0);box-shadow:0 0 0 2px rgba(255,255,255,.4)}
+.home-link.site-emblem-link:focus-visible{outline:3px solid #fff;outline-offset:3px;background:rgba(255,255,255,.22)}
+.home-link.site-emblem-link.site-emblem-fallback{width:auto;height:auto;max-width:124px;padding:6px 12px;border-radius:14px;font-size:12.5px;font-weight:700;line-height:1.2;text-align:center;color:#fff}
+.home-link.site-emblem-link .site-emblem-fallback-text{display:block}
+@media(prefers-reduced-motion:reduce){.home-link.site-emblem-link{transition:none}.home-link.site-emblem-link:hover{transform:none}}
+header{position:sticky;top:0;z-index:40;box-shadow:0 4px 14px rgba(15,35,60,.18)}
+html{scroll-padding-top:calc(var(--site-header-h,0px) + 12px)}
+@media(max-width:760px){header{position:relative;padding-top:68px}.brand-lockup{position:fixed;top:0;left:0;right:0;height:60px;z-index:40;display:flex;align-items:center;padding:6px 72px 6px 16px;box-sizing:border-box;background:var(--brand);box-shadow:0 2px 10px rgba(15,35,60,.22)}.brand-lockup h1{font-size:16px;line-height:1.2;min-width:0}.header-links .home-link.site-emblem-link{position:fixed;top:6px;right:12px;z-index:41}html{scroll-padding-top:72px}}
+@media(min-width:761px){header{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start}.brand-lockup{grid-column:1;grid-row:1}.header-intro{grid-column:1;grid-row:2}.header-links{grid-column:2;grid-row:1 / span 2;align-self:center}}
+@media(max-width:760px){body:has(.site-emblem-fallback) .brand-lockup{padding-right:146px}body:has(.site-emblem-fallback) .brand-lockup h1{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}}
 </style>
 </head>
 <body>
 <header>
-  <div>
-    <h1>Service Ticket &amp; Quote Triage AI</h1>
+  <div class="brand-lockup"><h1>Service Ticket &amp; Quote Triage AI</h1></div>
+  <div class="header-intro">
     <p>Paste a messy service email, breakdown report, or parts quote request. Get priority, category, probable parts, next action, and a draft reply.</p>
   </div>
-  <div class="header-links"><a class="writeup-link" href="https://jmottram-ai.com/tools/service-ticket-triage/">How this works</a><a class="home-link" href="https://jmottram-ai.com" aria-label="Back to jmottram-ai.com home">← jmottram-ai.com</a></div>
+  <div class="header-links"><a class="writeup-link" href="https://jmottram-ai.com/tools/service-ticket-triage/">How this works</a><a class="home-link site-emblem-link" href="https://jmottram-ai.com"><img class="site-emblem" src="https://jmottram-ai.com/brand/site-emblem-dark.svg" alt="Back to jmottram-ai.com home" width="40" height="40" decoding="async"></a></div>
 </header>
 <div id="roCue" class="ro-cue" role="note">
   <span class="new-badge">New</span>
@@ -328,6 +342,27 @@ button.ro-create:hover,button.ro-create:focus-visible{background:#185a36}
 <script type="application/json" id="account-deep-link">null</script>
 <script type="application/json" id="queue-seed">null</script>
 <script>
+(function(){
+  var header = document.querySelector('header');
+  if (header) {
+    var sync = function(){ document.documentElement.style.setProperty('--site-header-h', header.offsetHeight + 'px'); };
+    sync();
+    if ('ResizeObserver' in window) new ResizeObserver(sync).observe(header); else window.addEventListener('resize', sync);
+  }
+  var img = document.querySelector('img.site-emblem');
+  if (!img) return;
+  var fallback = function(){
+    var link = img.closest('a.site-emblem-link');
+    if (!link || link.classList.contains('site-emblem-fallback')) return;
+    var text = document.createElement('span');
+    text.className = 'site-emblem-fallback-text';
+    text.textContent = img.getAttribute('alt') || '';
+    img.replaceWith(text);
+    link.classList.add('site-emblem-fallback');
+  };
+  img.addEventListener('error', fallback);
+  if (img.complete && img.naturalWidth === 0) fallback();
+})();
 /*__REPAIR_ORDER_LIB__*/
 (function(){
   var $ = function(id){ return document.getElementById(id); };
