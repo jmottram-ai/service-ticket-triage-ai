@@ -324,7 +324,7 @@ test("browser: (a) ?account= deep link from the Territory Map never creates an R
     await waitFor(() => page.eval<boolean>("document.getElementById('repairOrder').getAttribute('data-ro-created') === 'true'"));
     const ro = await page.eval<any>("({ account: document.getElementById('roAccount').textContent, source: document.getElementById('roSource').textContent, overflow: document.documentElement.scrollWidth > window.innerWidth })");
     assert.equal(ro.account, "Heartland Earthworks");
-    assert.equal(ro.source, "Territory Map account link");
+    assert.equal(ro.source, "Field Sales account link");
     assert.equal(ro.overflow, false, "mobile layout must not scroll horizontally");
   } finally { await page.close(); }
 });

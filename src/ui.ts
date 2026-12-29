@@ -778,7 +778,7 @@ html{scroll-padding-top:calc(var(--site-header-h,0px) + 12px)}
     $('roAccount').textContent = ro.accountName;
     $('roEquip').textContent = ro.equipment;
     $('roPriority').textContent = (ro.priority ? ro.priority + ' · ' : '') + ro.category;
-    $('roSource').textContent = accountLink && accountLink.accountId ? 'Territory Map account link' : 'Triage workspace';
+    $('roSource').textContent = accountLink && accountLink.accountId ? 'Field Sales account link' : 'Triage workspace';
     $('roComplaint').textContent = ro.complaint;
     $('roComplaintSource').textContent = ro.complaintSource === 'live-ai-summary' ? 'Complaint summarized by Live AI from the ticket notes.' : 'Complaint summarized in Demo Mode from the ticket notes.';
     var flag = $('roWarranty');

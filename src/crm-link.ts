@@ -7,7 +7,7 @@ export const CRM_BASE_URL = MAP_ORIGIN + "/?view=crm&account=";
 /** Null when the id is not one of the known customers, so no link is shown. */
 export function crmUrlFor(accountId: string | null | undefined): string | null {
   const a = MAP_ACCOUNTS.find((x) => x.id === accountId);
-  return a ? CRM_BASE_URL + encodeURIComponent(a.id) : null;
+  return a ? CRM_BASE_URL + encodeURIComponent(a.id) + "&from=triage" : null;
 }
 
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -46,7 +46,7 @@ export const CRM_LINK_JS = String.raw`(function(){
   function make(a){
     var l = document.createElement('a');
     l.className = 'crm-link';
-    l.href = MAP_ORIGIN_URL + '/?view=crm&account=' + encodeURIComponent(a.id);
+    l.href = MAP_ORIGIN_URL + '/?view=crm&account=' + encodeURIComponent(a.id) + '&from=triage';
     l.setAttribute('aria-label', 'Open CRM record for ' + a.name);
     l.textContent = 'Open CRM record ↗';
     return l;

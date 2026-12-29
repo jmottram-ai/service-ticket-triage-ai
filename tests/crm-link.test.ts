@@ -5,7 +5,7 @@ import { crmLinkHtml, crmUrlFor } from "../src/crm-link.ts";
 import { getHtml, hasBrowser, openPage, pageErrors, useBrowser } from "./helpers/browser.ts";
 
 useBrowser();
-const url = (id: string) => "https://map.jmottram-ai.com/?view=crm&account=" + id;
+const url = (id: string) => "https://map.jmottram-ai.com/?view=crm&account=" + id + "&from=triage";
 
 test("CRM links exist only for known customers", async () => {
   for (const a of MAP_ACCOUNTS) assert.equal(crmUrlFor(a.id), url(a.id));
@@ -49,4 +49,11 @@ test("browser: an unknown customer gets no CRM link", async (t) => {
     assert.equal(await page.eval("document.querySelectorAll('a.crm-link').length"), 0);
     assert.deepEqual(pageErrors(), []);
   } finally { await page.close(); }
+});
+
+test("server-rendered CRM links carry from=triage", async () => {
+  const html = await getHtml("/?account=lone-star-pipeline");
+  const hrefs = [...html.matchAll(/<a class="crm-link" href="([^"]*)"/g)].map((m) => m[1]);
+  assert.ok(hrefs.length > 12);
+  for (const h of hrefs) assert.equal(h, url("lone-star-pipeline").replace(/&/g, "&amp;"));
 });

@@ -71,7 +71,7 @@ Below the service queue, each of the 26 map customers has three or four past rep
 
 ## CRM link
 
-Every ticket, work order and past repair order for one of the 26 known customers has an **Open CRM record** link to `https://map.jmottram-ai.com/?view=crm&account=<id>`. The link also appears above the ticket text for the item currently open. Samples, unassigned submissions and unknown account ids get no link.
+Every ticket, work order and past repair order for one of the 26 known customers has an **Open CRM record** link to `https://map.jmottram-ai.com/?view=crm&account=<id>&from=triage`. The link also appears above the ticket text for the item currently open. Samples, unassigned submissions and unknown account ids get no link.
 
 ## Suite bar and handoff banner
 
