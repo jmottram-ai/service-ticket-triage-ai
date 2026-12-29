@@ -1,6 +1,7 @@
 import { APP_NAME, APP_PLAIN_NAME, APP_SHORT_NAME } from "./brand.ts";
 import { SUMMARY_TILES_JS, summaryCounts, summaryTilesHtml } from "./summary-tiles.ts";
 import { THEME_CSS } from "./theme.ts";
+import { HOME_SCREEN_HEAD } from "./home-screen.ts";
 import { accountPayloadScript, parseAccountQuery, type AccountDeepLink } from "./account-context.ts";
 import { EARLY_QUEUE_JS, prerenderRows } from "./queue-prerender.ts";
 import { MAP_ACCOUNTS, buildSeedQueue, openBreakdownFor, queueSeedScript } from "./queue.ts";
@@ -919,6 +920,7 @@ UI_HTML = UI_HTML.replace(/__APP_NAME__/g, () => attr(APP_NAME)).replace(/__APP_
 // Tokens go first so the base styles can use them; everything else in the theme goes last.
 const rootEnd = THEME_CSS.indexOf("html{");
 UI_HTML = UI_HTML.replace("/*__THEME_ROOT__*/", () => THEME_CSS.slice(0, rootEnd)).replace("/*__THEME_CSS__*/", () => THEME_CSS.slice(rootEnd)).replace("/*__TILES_JS__*/", () => SUMMARY_TILES_JS);
+UI_HTML = UI_HTML.replace('<script type="application/ld+json">', () => HOME_SCREEN_HEAD + '<script type="application/ld+json">');
 const UI_TEMPLATE = UI_HTML;
 const SEED_ITEMS = buildSeedQueue();
 const withHistory = (html: string, p: AccountDeepLink | null) => {
