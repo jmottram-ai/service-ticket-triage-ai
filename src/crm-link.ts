@@ -32,11 +32,11 @@ export function withHistoryCrmLinks(html: string, accountId: string | null): str
 }
 
 export const CRM_LINK_CSS = String.raw`/* crm link */
-.crm-link{display:inline-flex;align-items:center;min-height:44px;min-width:44px;padding:0 10px;border-radius:6px;color:var(--brand2);font-size:13px;font-weight:600;white-space:nowrap}
+.crm-link{display:inline-flex;align-items:center;min-height:44px;min-width:44px;padding:0 10px;border-radius:6px;color:var(--accent);font-size:13px;font-weight:600;white-space:nowrap}
 .queue-sub a.crm-link{font-size:12.5px;padding:6px 10px}
-.crm-link:hover{background:#e8f0fb}
-.crm-link:focus-visible{outline:2px solid var(--brand2);outline-offset:1px}
-.crm-context{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:0 8px;margin-top:12px;padding:0 4px 0 12px;background:#eef4fa;border:1px solid #c5d7ea;border-radius:8px;font-size:13.5px;font-weight:600}
+.crm-link:hover{background:var(--hover)}
+.crm-link:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.crm-context{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:0 8px;margin-top:12px;padding:0 4px 0 12px;background:var(--selected);border:1px solid var(--blue-line);border-radius:var(--radius-md);font-size:13.5px;font-weight:600}
 @media(max-width:760px){.queue-sub:has(.crm-link){gap:0 14px}.queue-sub:has(.crm-link)>span:first-child{flex-basis:100%}.queue-sub a{padding:0}.crm-context{padding:0 12px}.crm-context .crm-link{padding:0}.hist-actions{gap:0 16px}.hist-actions .crm-link{padding:0}}
 `;
 

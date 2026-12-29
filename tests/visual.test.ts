@@ -1,8 +1,10 @@
+import vm from "node:vm";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { APP_NAME, APP_SHORT_NAME } from "../src/brand.ts";
 import { MAP_ACCOUNTS, buildSeedQueue, openBreakdownFor } from "../src/queue.ts";
-import { getHtml, hasBrowser, openPage, useBrowser } from "./helpers/browser.ts";
+import { summaryCounts } from "../src/summary-tiles.ts";
+import { getHtml, hasBrowser, openPage, payloadFrom, useBrowser } from "./helpers/browser.ts";
 
 useBrowser();
 const served = (html: string) => [...html.matchAll(/<dd class="value" id="kpi\w+">(\d+)<\/dd>/g)].map((m) => +m[1]);
@@ -55,4 +57,28 @@ test("browser: tiles follow the customer filter and queue changes", async (t) =>
     assert.equal((await page.eval(LIVE))[0], start[0] - 1);
     await page.eval("localStorage.clear()");
   } finally { await page.close(); }
+});
+
+test("saved edits are applied to the tiles before first paint", async () => {
+  const seed = buildSeedQueue();
+  const mine = seed.filter((i) => i.accountId === "lone-star-pipeline");
+  const wo = mine.find((i) => i.workOrder)!, tk = mine.find((i) => !i.workOrder)!;
+  const patches: Record<string, any> = { [wo.id]: { workOrder: { ...wo.workOrder, woStatus: "Waiting for Parts" } }, [tk.id]: { status: "Converted to WO", workOrder: { woStatus: "old" } } };
+  const added: any[] = [{ ...tk, id: "x1" }, { ...tk, id: "x2", accountId: null }];
+  const live = [...seed.map((i) => ({ ...i, ...patches[i.id] })), ...added];
+  for (const id of [null, "lone-star-pipeline"]) {
+    const html = await getHtml(id ? "/?account=" + id : "/");
+    const js = html.match(/id="summary-seed">[^<]*<\/script><script>([\s\S]*?)<\/script>/)![1]!;
+    const els: Record<string, any> = { "summary-seed": { textContent: JSON.stringify(payloadFrom(html, "summary-seed")) } };
+    vm.runInNewContext(js, { localStorage: { getItem: () => JSON.stringify({ patches, added }) }, document: { getElementById: (k: string) => (els[k] ||= {}) } });
+    assert.deepEqual(["kpiTickets", "kpiWorkOrders", "kpiParts", "kpiApproval"].map((k) => els[k].textContent), summaryCounts(live, id));
+  }
+});
+
+test("browser: desktop queue rows are about 56px and phone rows keep 44px targets", async (t) => {
+  if (!hasBrowser()) return t.skip("Chrome not available");
+  const d = await openPage("/", 1440, 900);
+  try { const h = await d.eval("document.querySelector('.queue-row').offsetHeight"); assert.ok(h >= 54 && h <= 60, String(h)); } finally { await d.close(); }
+  const m = await openPage("/", 390, 844);
+  try { assert.ok(await m.eval("[...document.querySelectorAll('.queue-row:first-child .queue-open, .queue-row:first-child a')].every((e) => e.offsetHeight >= 44)")); } finally { await m.close(); }
 });

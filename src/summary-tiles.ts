@@ -15,9 +15,36 @@ export function summaryCounts(items: QueueItem[], accountId: string | null): num
   return [b.tickets, b.workOrders, status("Waiting for Parts"), status("Waiting for Approval")];
 }
 
-export function summaryTilesHtml(counts: number[]): string {
+const CODES = ["n", ...WO_STATUSES.map((_s, i) => String(i))];
+const codeOf = (i: QueueItem) => i.status === "Closed" ? "c" : i.status !== "Converted to WO" ? "n" : !i.workOrder ? "w" : CODES[1 + WO_STATUSES.indexOf((WO_STATUSES.includes(i.workOrder.woStatus as any) ? i.workOrder.woStatus : "Waiting for Approval") as any)]!;
+
+/** Runs before first paint, only for visitors with saved edits, so the tiles never show stale numbers. */
+const EARLY_TILES_JS = String.raw`<script>(function(){
+  try {
+    var s = JSON.parse(localStorage.getItem('triage-queue-v1') || 'null');
+    if (!s || typeof s !== 'object') return;
+    var d = JSON.parse(document.getElementById('summary-seed').textContent), patches = s.patches || {}, n = [0, 0, 0, 0];
+    var W = ['Waiting for Parts', 'Waiting for Tech', 'Waiting for Approval', 'Tech Assigned', 'Tech Working on It'];
+    function code(it){ if (it.status === 'Closed') return 'c'; if (it.status !== 'Converted to WO') return 'n'; if (!it.workOrder) return 'w'; var i = W.indexOf(it.workOrder.woStatus); return String(i < 0 ? 2 : i); }
+    function add(c){ if (c === 'c') return; if (c === 'n') { n[0]++; return; } n[1]++; if (c === '0') n[2]++; if (c === '2') n[3]++; }
+    d.items.forEach(function(r){
+      var p = patches[r[0]];
+      if (!p) return add(r[1]);
+      if (d.account && p.accountId !== undefined && p.accountId !== d.account) return;
+      var c = r[1], st = p.status || (c === 'c' ? 'Closed' : c === 'n' ? 'New' : 'Converted to WO');
+      var wo = p.workOrder !== undefined ? p.workOrder : (c === 'n' || c === 'w' || c === 'c' ? null : { woStatus: W[+c] });
+      add(code({ status: st, workOrder: wo }));
+    });
+    (Array.isArray(s.added) ? s.added : []).forEach(function(a){ if (a && (!d.account || a.accountId === d.account)) add(code(a)); });
+    ['kpiTickets', 'kpiWorkOrders', 'kpiParts', 'kpiApproval'].forEach(function(k, i){ document.getElementById(k).textContent = n[i]; });
+  } catch (e) {}
+})();</script>`;
+
+export function summaryTilesHtml(counts: number[], items: QueueItem[] = [], accountId: string | null = null): string {
+  const seed = JSON.stringify({ account: accountId, items: items.filter((i) => !accountId || i.accountId === accountId).map((i) => [i.id, codeOf(i)]) }).replace(/</g, "\\u003c");
   return '<dl class="kpis" id="summaryTiles" aria-label="Queue summary">' + TILES.map((t, i) =>
-    '<div class="kpi' + t.cls + '"><dt class="label">' + t.label + '</dt><dd class="value" id="' + t.id + '">' + counts[i] + "</dd></div>").join("") + "</dl>";
+    '<div class="kpi' + t.cls + '"><dt class="label">' + t.label + '</dt><dd class="value" id="' + t.id + '">' + counts[i] + "</dd></div>").join("") + "</dl>" +
+    '<script type="application/json" id="summary-seed">' + seed + "</script>" + EARLY_TILES_JS;
 }
 
 /** Runs inside the page's main closure, after every other renderQueue wrapper. */
