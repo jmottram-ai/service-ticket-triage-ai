@@ -119,7 +119,7 @@ button.ro-create:hover{background:var(--low);filter:brightness(1.08)}
 .ro-fields .k{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
 .ro-fields .full{grid-column:1 / -1}
 .ro-stages{list-style:none;margin:14px 0 0;padding:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
-.ro-stages li{position:relative;text-align:center;font-size:12px;font-weight:600;color:var(--muted);padding-top:22px}
+.ro-stages li{position:relative;text-align:center;font-size:12px;font-weight:600;color:var(--muted);padding-top:28px}
 .ro-stages li:before{content:"";position:absolute;top:6px;left:50%;width:14px;height:14px;margin-left:-7px;border-radius:50%;background:var(--field);border:2px solid var(--line-strong);z-index:1}
 .ro-stages li:after{content:"";position:absolute;top:12px;left:-50%;width:100%;height:3px;background:var(--line-strong)}
 .ro-stages li:first-child:after{display:none}
@@ -139,7 +139,7 @@ button.ro-create:hover{background:var(--low);filter:brightness(1.08)}
 .ro-c .muted{margin-top:4px}
 @media(max-width:600px){.ro-fields{grid-template-columns:1fr}
 .ro-stages{grid-template-columns:1fr;gap:0;margin-top:8px}
-.ro-stages li{text-align:left;padding:4px 0 4px 28px;font-size:13px}
+.ro-stages li{text-align:left;padding:4px 0 4px 34px;font-size:13px}
 .ro-stages li:before{top:7px;left:8px;margin-left:0}
 .ro-stages li:after{top:-50%;left:14px;width:3px;height:100%}
 .parts-table,.parts-table thead,.parts-table tbody,.parts-table tr,.parts-table td{display:block}
