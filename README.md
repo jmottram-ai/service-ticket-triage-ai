@@ -75,9 +75,9 @@ Every ticket, work order and past repair order for one of the 26 known customers
 
 ## Suite bar and handoff banner
 
-A slim bar above the header links the four demos: Field Sales, Territory Map, Triage and Inventory. The current demo is marked. Links out to the other demos add `from=triage`.
+A slim bar above the header links the three demos: Field Sales, Triage and Inventory. The current demo is marked. Links out to the other demos add `from=triage`.
 
-Arriving with `?from=field-sales`, `?from=map` or `?from=inventory` shows a dismissible banner naming that demo, with a link back. Any other value is ignored and never written into the page. On an account page only one back link is shown: for `from=map` the existing **← Back to Territory Map** link is kept, and for `from=field-sales` the banner's link replaces it until the banner is dismissed.
+Arriving with `?from=field-sales` or `?from=inventory` shows a dismissible banner naming that demo, with a link back. The older `?from=map` is also accepted and shown as Field Sales. Any other value is ignored and never written into the page. On an account page only one back link is shown: for Field Sales, the banner's link replaces **← Back to Territory Map** until the banner is dismissed.
 
 Both bars scroll away with the page. The styles, markup and script live in `src/suite-bar.ts`. To reuse them in another demo, copy the markup, `SUITE_BAR_CSS` and `SUITE_BAR_JS` and set that demo's id; without server rendering the script builds the banner itself.
 

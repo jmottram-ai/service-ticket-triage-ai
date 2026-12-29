@@ -966,9 +966,9 @@ export function renderUiHtml(params: URLSearchParams = new URLSearchParams()): s
   const from = parseFrom(params.get("from"), "triage");
   if (!payload) return from ? withSuite(withHistory(UI_TEMPLATE, null), suiteTopHtml("triage", from)) : UI_HTML;
   const known = MAP_ACCOUNTS.some((a) => a.id === payload.accountId) ? payload.accountId : null;
-  // Never two back links: the account banner keeps its own for the map, and yields it to Field Sales until dismissed.
+  // Never two back links: the account banner yields its own to Field Sales until the handoff is dismissed.
   let html = prerenderAccount(withHistory(UI_TEMPLATE, payload), payload);
-  html = withSuite(html, suiteTopHtml("triage", from, known, from?.id === "map"));
+  html = withSuite(html, suiteTopHtml("triage", from, known));
   if (from?.id === "field-sales") html = html.replace('<a id="backToMap"', '<a hidden data-suite-restore id="backToMap"');
   return html.replace(ACCOUNT_PAYLOAD_PLACEHOLDER, () => accountPayloadScript(payload));
 }

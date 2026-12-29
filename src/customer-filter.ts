@@ -105,12 +105,8 @@ export const CUSTOMER_FILTER_JS = String.raw`(function(){
     try { history.replaceState(history.state, '', location.pathname + (q ? '?' + q : '') + location.hash); } catch (e) {}
     var bar = $('suiteHandoff'), back = bar && bar.querySelector('.suite-back');
     if (bar && bar.getAttribute('data-from') !== 'inventory') {
-      var from = bar.getAttribute('data-from');
-      if (from === 'map') {
-        if (id && back) back.remove();
-        if (!id && !back) { back = document.createElement('a'); back.className = 'suite-back'; back.href = MAP_ORIGIN_URL + '/'; back.textContent = '← Back to Territory Map'; bar.insertBefore(back, $('suiteDismiss')); }
-      } else if (back) {
-        back.href = MAP_ORIGIN_URL + '/?view=crm' + (known(id) ? '&account=' + encodeURIComponent(id) : '');
+      if (back) {
+        back.href = MAP_ORIGIN_URL + '/' + (known(id) ? '?account=' + encodeURIComponent(id) : '');
         $('backToMap').hidden = true; $('backToMap').setAttribute('data-suite-restore', '');
       }
     }

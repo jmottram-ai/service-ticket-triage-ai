@@ -7,13 +7,13 @@ import { getHtml, hasBrowser, openPage, pageErrors, useBrowser } from "./helpers
 useBrowser();
 const handoff = (html: string) => (html.match(/<div class="suite-handoff"[\s\S]*?<\/div>/) || [""])[0];
 
-test("suite bar lists the four demos in order and marks the current one", async () => {
-  assert.deepEqual(SUITE_APPS.map((a) => a.label), ["Field Sales", "Territory Map", "Triage", "Inventory"]);
+test("suite bar lists the three demos in order and marks the current one", async () => {
+  assert.deepEqual(SUITE_APPS.map((a) => a.label), ["Field Sales", "Triage", "Inventory"]);
   const html = await getHtml();
   assert.ok(html.indexOf('id="suiteTop"') < html.indexOf("<header>"));
   assert.match(html, /<span class="suite-item suite-current" aria-current="page">Triage<\/span>/);
-  assert.ok(html.includes('href="https://map.jmottram-ai.com/?view=crm&amp;from=triage">Field Sales'));
-  assert.ok(html.includes('href="https://map.jmottram-ai.com/?from=triage">Territory Map'));
+  assert.ok(html.includes('href="https://map.jmottram-ai.com/?from=triage">Field Sales'));
+  assert.equal((html.match(/class="suite-item/g) ?? []).length, 3);
   assert.ok(html.includes('href="https://inventory.jmottram-ai.com/?from=triage">Inventory'));
   assert.match(suiteBarHtml("inventory"), /aria-current="page">Inventory/);
   for (const a of SUITE_APPS) assert.ok(SUITE_BAR_JS.includes("'" + a.id + "': ['" + a.label + "', '" + a.url + "']"));
@@ -29,16 +29,18 @@ test("only known ?from= values show a banner, and raw values are never echoed", 
   const inv = handoff(await getHtml("/?from=inventory"));
   assert.match(inv, /You came here from <strong>Inventory<\/strong>/);
   assert.match(inv, /href="https:\/\/inventory\.jmottram-ai\.com\/">← Back to Inventory/);
-  assert.match(handoff(await getHtml("/?from=map")), /← Back to Territory Map/);
+  const old = handoff(await getHtml("/?from=map"));
+  assert.match(old, /from <strong>Field Sales<\/strong>/);
+  assert.match(old, /← Back to Field Sales/);
+  assert.equal(old, handoff(await getHtml("/?from=field-sales")));
 });
 
 test("an account page never shows two back links", async () => {
-  const map = await getHtml("/?account=lone-star-pipeline&from=map");
-  assert.doesNotMatch(handoff(map), /suite-back/);
-  assert.match(map, /<a id="backToMap"/);
-  const fs = await getHtml("/?account=lone-star-pipeline&from=field-sales");
-  assert.ok(handoff(fs).includes("?view=crm&amp;account=lone-star-pipeline"));
-  assert.match(fs, /<a hidden data-suite-restore id="backToMap"/);
+  for (const f of ["map", "field-sales"]) {
+    const fs = await getHtml("/?account=lone-star-pipeline&from=" + f);
+    assert.ok(handoff(fs).includes('href="https://map.jmottram-ai.com/?account=lone-star-pipeline"'));
+    assert.match(fs, /<a hidden data-suite-restore id="backToMap"/);
+  }
   assert.doesNotMatch(handoff(await getHtml("/?account=unknown-co&from=field-sales")), /unknown-co/);
 });
 

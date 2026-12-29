@@ -11,8 +11,7 @@
 export interface SuiteApp { id: string; label: string; url: string; keepsAccount: boolean }
 
 export const SUITE_APPS: SuiteApp[] = [
-  { id: "field-sales", label: "Field Sales", url: "https://map.jmottram-ai.com/?view=crm", keepsAccount: true },
-  { id: "map", label: "Territory Map", url: "https://map.jmottram-ai.com/", keepsAccount: true },
+  { id: "field-sales", label: "Field Sales", url: "https://map.jmottram-ai.com/", keepsAccount: true },
   { id: "triage", label: "Triage", url: "https://triage.jmottram-ai.com/", keepsAccount: true },
   { id: "inventory", label: "Inventory", url: "https://inventory.jmottram-ai.com/", keepsAccount: false },
 ];
@@ -20,9 +19,10 @@ export const SUITE_APPS: SuiteApp[] = [
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const withParam = (url: string, k: string, v: string) => url + (url.includes("?") ? "&" : "?") + k + "=" + encodeURIComponent(v);
 
-/** Only exact, known ids of another demo are accepted. */
+/** Only exact, known ids of another demo are accepted. "map" is an older name for Field Sales. */
 export function parseFrom(raw: string | null | undefined, current: string): SuiteApp | null {
-  return SUITE_APPS.find((a) => a.id === raw && a.id !== current) ?? null;
+  const id = raw === "map" ? "field-sales" : raw;
+  return SUITE_APPS.find((a) => a.id === id && a.id !== current) ?? null;
 }
 
 export function suiteBarHtml(current: string): string {
@@ -62,22 +62,21 @@ a.suite-item:hover{background:rgba(255,255,255,.1);color:#fff}
 .suite-dismiss{margin-left:auto;width:40px;height:40px;padding:0;border:0;border-radius:6px;background:none;color:#fff;font:400 22px/1 system-ui,sans-serif;cursor:pointer}
 .suite-dismiss:hover{background:rgba(255,255,255,.16)}
 .suite-top a:focus-visible,.suite-dismiss:focus-visible{outline:2px solid #fff;outline-offset:-3px}
-@media(max-width:760px){.suite-bar{padding:0;min-height:44px}.suite-name{display:none}.suite-bar ul{width:100%;flex-wrap:nowrap}.suite-bar li{flex:1 1 auto}.suite-item{flex:1;min-height:44px;min-width:44px;padding:0 6px;font-size:12.5px}.suite-handoff{display:grid;grid-template-columns:minmax(0,1fr) 44px;align-items:center;gap:0 4px;min-height:44px;padding:0 4px 0 16px}.suite-handoff-text{padding:6px 0}.suite-handoff:has(.suite-back) .suite-handoff-text{padding:10px 0 0}.suite-back{grid-row:2;min-height:44px;justify-self:start}.suite-dismiss{grid-column:2;grid-row:1 / span 2;width:44px;height:44px}}
-@media(max-width:360px){.suite-item{padding:0 3px;font-size:12px}}
+@media(max-width:760px){.suite-bar{padding:0;min-height:44px}.suite-name{display:none}.suite-bar ul{width:100%;flex-wrap:nowrap}.suite-bar li{flex:1 1 auto}.suite-item{flex:1;min-height:44px;min-width:44px;padding:0 8px;font-size:13px}.suite-handoff{display:grid;grid-template-columns:minmax(0,1fr) 44px;align-items:center;gap:0 4px;min-height:44px;padding:0 4px 0 16px}.suite-handoff-text{padding:6px 0}.suite-handoff:has(.suite-back) .suite-handoff-text{padding:10px 0 0}.suite-back{grid-row:2;min-height:44px;justify-self:start}.suite-dismiss{grid-column:2;grid-row:1 / span 2;width:44px;height:44px}}
 `;
 
 export const SUITE_BAR_JS = String.raw`(function(){
   var top = document.getElementById('suiteTop');
   if (!top) return;
   var APPS = {
-    'field-sales': ['Field Sales', 'https://map.jmottram-ai.com/?view=crm'],
-    'map': ['Territory Map', 'https://map.jmottram-ai.com/'],
+    'field-sales': ['Field Sales', 'https://map.jmottram-ai.com/'],
     'triage': ['Triage', 'https://triage.jmottram-ai.com/'],
     'inventory': ['Inventory', 'https://inventory.jmottram-ai.com/']
   };
   var params = new URLSearchParams(location.search);
   var bar = document.getElementById('suiteHandoff');
   var from = params.get('from');
+  if (from === 'map') from = 'field-sales';
   if (!bar && !top.hasAttribute('data-server') && from && Object.prototype.hasOwnProperty.call(APPS, from) && from !== top.getAttribute('data-current')) {
     var app = APPS[from];
     bar = document.createElement('div');
