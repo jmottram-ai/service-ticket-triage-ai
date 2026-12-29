@@ -69,6 +69,10 @@ Below the service queue, each of the 26 map customers has three or four past rep
 - History is a separate dataset (`src/ro-history.ts`). It is never added to the queue, saved in the browser, or counted in open totals or status filters.
 - With no customer selected, a **Customer** menu in the history section chooses whose history is shown. It starts on the first customer alphabetically. An unknown `?account=` id shows no history.
 
+## CRM link
+
+Every ticket, work order and past repair order for one of the 26 known customers has an **Open CRM record** link to `https://map.jmottram-ai.com/?view=crm&account=<id>`. The link also appears above the ticket text for the item currently open. Samples, unassigned submissions and unknown account ids get no link.
+
 ## Architecture
 
 ~~~mermaid
@@ -215,6 +219,7 @@ src/account-context.ts    Query parsing, sanitization, and deterministic account
 src/ui.ts                 Single-page UI (no build step, no external assets)
 src/repair-order.ts        Simulated Repair Order lifecycle and content (shared by UI and tests)
 src/ro-history.ts         Per-customer read-only repair order history
+src/crm-link.ts           Links from tickets and repair orders to the customer's CRM record
 data/sample-tickets.json  5 synthetic service tickets
 tests/triage.test.ts      Unit + HTTP handler tests (provider calls mocked)
 tests/account-context.test.ts  Account deep-link parsing, XSS, and default-view tests

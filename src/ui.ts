@@ -1,7 +1,8 @@
 import { accountPayloadScript, parseAccountQuery, type AccountDeepLink } from "./account-context.ts";
 import { MAP_ACCOUNTS, buildSeedQueue, openBreakdownFor, queueSeedScript } from "./queue.ts";
 import { repairOrderClientScript } from "./repair-order.ts";
-import { RO_HISTORY_CSS, RO_HISTORY_JS, historyHtml, historyScript } from "./ro-history.ts";
+import { CRM_LINK_CSS, CRM_LINK_JS, crmContextHtml, withHistoryCrmLinks } from "./crm-link.ts";
+import { DEFAULT_HISTORY_ACCOUNT, RO_HISTORY_CSS, RO_HISTORY_JS, historyHtml, historyScript } from "./ro-history.ts";
 import { WHATS_NEW_CSS, WHATS_NEW_JS, whatsNewHtml } from "./whats-new.ts";
 
 /** Single-page static UI, served by the Worker at "/". No build step, no external assets. */
@@ -192,7 +193,7 @@ html{scroll-padding-top:calc(var(--site-header-h,0px) + 12px)}
 @media(max-width:760px){header{position:relative;padding-top:68px}.brand-lockup{position:fixed;top:0;left:0;right:0;height:60px;z-index:40;display:flex;align-items:center;padding:6px 72px 6px 16px;box-sizing:border-box;background:var(--brand);box-shadow:0 2px 10px rgba(15,35,60,.22)}.brand-lockup h1{font-size:16px;line-height:1.2;min-width:0}.header-links .home-link.site-emblem-link{position:fixed;top:6px;right:12px;z-index:41}html{scroll-padding-top:72px}}
 @media(min-width:761px){header{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start}.brand-lockup{grid-column:1;grid-row:1}.header-intro{grid-column:1;grid-row:2}.header-links{grid-column:2;grid-row:1 / span 2;align-self:center}}
 @media(max-width:760px){body:has(.site-emblem-fallback) .brand-lockup{padding-right:146px}body:has(.site-emblem-fallback) .brand-lockup h1{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}}
-/*__WHATS_NEW_CSS__*//*__HISTORY_CSS__*/
+/*__WHATS_NEW_CSS__*//*__HISTORY_CSS__*//*__CRM_CSS__*/
 </style>
 </head>
 <body>
@@ -265,6 +266,7 @@ html{scroll-padding-top:calc(var(--site-header-h,0px) + 12px)}
     </div>
     <label id="sampleLabel">Try a synthetic sample</label>
     <div class="samples" id="samples"></div>
+    <!--__CRM_CONTEXT__-->
     <label for="text">Ticket text</label>
     <textarea id="text" placeholder="Paste a customer email, breakdown report, or quote request..."></textarea>
     <div class="muted"><span id="count">0</span> / 8000 characters</div>
@@ -706,7 +708,7 @@ html{scroll-padding-top:calc(var(--site-header-h,0px) + 12px)}
     updateQueueItem(it.id, { workOrder: roSession.repairOrder });
   }
 
-  $('queueStatusFilter').addEventListener('change', renderQueue);
+  $('queueStatusFilter').addEventListener('change', function(){ renderQueue(); });
   $('resetDemoData').addEventListener('click', function(){
     try { window.localStorage.removeItem(QUEUE_KEY); } catch (e) {}
     window.location.reload();
@@ -889,6 +891,7 @@ html{scroll-padding-top:calc(var(--site-header-h,0px) + 12px)}
     renderQueue();
   });
 /*__HISTORY_JS__*/
+/*__CRM_JS__*/
 })();
 </script>
 <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "53a13737f1c449678388060961bcebe1"}'></script><!-- End Cloudflare Web Analytics -->
@@ -911,9 +914,11 @@ UI_HTML = UI_HTML.replace(QUEUE_SEED_PLACEHOLDER, () => queueSeedScript());
 const ACCOUNT_PAYLOAD_PLACEHOLDER = '<script type="application/json" id="account-deep-link">null</script>';
 
 UI_HTML = UI_HTML.replace("/*__HISTORY_CSS__*/", () => RO_HISTORY_CSS).replace("/*__HISTORY_JS__*/", () => RO_HISTORY_JS);
+UI_HTML = UI_HTML.replace("/*__CRM_CSS__*/", () => CRM_LINK_CSS).replace("/*__CRM_JS__*/", () => CRM_LINK_JS);
 const UI_TEMPLATE = UI_HTML;
 const withHistory = (html: string, accountId: string | null) =>
-  html.replace("<!--__HISTORY_HTML__-->", () => historyHtml(accountId)).replace("<!--__HISTORY_DATA__-->", () => historyScript(accountId));
+  html.replace("<!--__HISTORY_HTML__-->", () => withHistoryCrmLinks(historyHtml(accountId), accountId ?? DEFAULT_HISTORY_ACCOUNT))
+    .replace("<!--__CRM_CONTEXT__-->", () => crmContextHtml(accountId)).replace("<!--__HISTORY_DATA__-->", () => historyScript(accountId));
 UI_HTML = withHistory(UI_TEMPLATE, null);
 
 const SEED_ITEMS = buildSeedQueue();
