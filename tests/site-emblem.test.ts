@@ -40,12 +40,12 @@ test("site emblem stays distinct from the Back to Field Sales link", async () =>
   assert.doesNotMatch(html, /id="backToMap"[^>]*site-emblem/);
 });
 
-test("site emblem button is a 44px round tap target with hover and focus styles, sticky header, and fallback", async () => {
+test("site emblem button is a 48px round tap target with hover and focus styles, sticky header, and fallback", async () => {
   const { html } = await page();
   const rule = html.match(/\.home-link\.site-emblem-link\{[^}]*\}/);
   assert.ok(rule, "button rule exists");
-  assert.match(rule[0], /width:var\(--emblem-hit\)/);
-  assert.match(rule[0], /height:var\(--emblem-hit\)/);
+  assert.match(rule[0], /width:48px/);
+  assert.match(rule[0], /height:48px/);
   assert.match(rule[0], /border-radius:50%/);
   assert.match(html, /\.site-emblem\{display:block;width:40px;height:40px/);
   assert.match(html, /\.home-link\.site-emblem-link:hover\{/);
@@ -66,7 +66,7 @@ test("CSP allows the site emblem from the hub origin only, and keeps the analyti
 
 test("phones keep only a slim fixed bar with the product name and the emblem", async () => {
   const { html } = await page();
-  assert.match(html, /--emblem-hit:44px/);
+  assert.match(html, /--emblem-hit:48px/);
   assert.match(html, /@media\(max-width:820px\)\{[^\n]*\.brand-lockup\{position:fixed;top:0;left:0;right:0;height:60px/);
   assert.match(html, /<div class="brand-lockup"><a class="home-link site-emblem-link"[^]*?<\/a><h1>/);
   assert.equal((html.match(/site-emblem-link/g) || []).length >= 1, true);
