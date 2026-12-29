@@ -237,7 +237,7 @@ export async function handleRequest(request: Request, fetchImpl?: typeof fetch, 
           "referrer-policy": "strict-origin-when-cross-origin",
           "strict-transport-security": HSTS_HEADER,
           "content-security-policy":
-            "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline' https://static.cloudflareinsights.com; connect-src 'self' https://cloudflareinsights.com; img-src 'self' data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+            "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline' https://static.cloudflareinsights.com; connect-src 'self' https://cloudflareinsights.com; img-src 'self' data: https://jmottram-ai.com; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
         },
       }),
       url,
