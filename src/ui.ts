@@ -29,7 +29,7 @@ export let UI_HTML = String.raw`<!doctype html>
 <meta property="og:url" content="https://triage.jmottram-ai.com/" />
 <meta property="og:title" content="__APP_SHORT__ | Jason Mottram" />
 <meta property="og:description" content="__APP_PLAIN__: paste a messy breakdown email, service request, or parts quote and get priority, probable parts, next step, and a draft reply." />
-<meta property="og:image" content="https://triage.jmottram-ai.com/og-preview.png" />
+<meta property="og:image" content="https://triage.jmottram-ai.com/og-preview.png?v=3e1c6a48a835" />
 <meta property="og:image:type" content="image/png" />
 <meta property="og:image:width" content="1200" />
 <meta property="og:image:height" content="630" />
@@ -37,7 +37,7 @@ export let UI_HTML = String.raw`<!doctype html>
 <meta name="twitter:card" content="summary_large_image" />
 <meta name="twitter:title" content="__APP_SHORT__ | Jason Mottram" />
 <meta name="twitter:description" content="__APP_PLAIN__: paste a messy breakdown email, service request, or parts quote and get priority, probable parts, next step, and a draft reply." />
-<meta name="twitter:image" content="https://triage.jmottram-ai.com/og-preview.png" />
+<meta name="twitter:image" content="https://triage.jmottram-ai.com/og-preview.png?v=3e1c6a48a835" />
 <meta name="twitter:image:alt" content="Service ticket triage result with priority, probable parts, and a draft reply" />
 <meta name="author" content="Jason Mottram" />
 <script type="application/ld+json">
