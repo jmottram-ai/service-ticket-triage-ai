@@ -1,6 +1,7 @@
 import { accountPayloadScript, parseAccountQuery, type AccountDeepLink } from "./account-context.ts";
 import { queueSeedScript } from "./queue.ts";
 import { repairOrderClientScript } from "./repair-order.ts";
+import { WHATS_NEW_CSS, WHATS_NEW_JS, whatsNewHtml } from "./whats-new.ts";
 
 /** Single-page static UI, served by the Worker at "/". No build step, no external assets. */
 export let UI_HTML = String.raw`<!doctype html>
@@ -95,13 +96,14 @@ pre{background:#0f1720;color:#d6e2f0;padding:12px;border-radius:8px;overflow:aut
 ul.miss{margin:4px 0 0;padding-left:18px}
 footer{max-width:1200px;margin:0 auto;padding:0 20px 24px;color:var(--muted);font-size:12.5px}
 [hidden]{display:none!important}
-.ro-cue{max-width:1200px;margin:16px auto 0;padding:12px 16px;background:#fff;border:1px solid #c5d7ea;border-left:4px solid var(--brand2);border-radius:10px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:14px}
-.ro-cue + .account-banner,.account-banner + .ro-cue{margin-top:10px}
 .new-badge{display:inline-block;background:#1f6f43;color:#fff;font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;border-radius:999px;padding:2px 8px;vertical-align:middle}
 .ro-card{border:2px solid var(--brand2)}
 .ro-card h2{display:flex;align-items:center;gap:8px}
-button.ro-create{margin-top:10px;width:100%;background:#1f6f43;color:#fff;border:0;border-radius:8px;padding:12px;font-size:15px;font-weight:700;cursor:pointer}
+.ro-create-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin-top:12px}
+.ro-create-note{flex:1 1 120px;min-width:0;font-size:13.5px;line-height:1.35;font-weight:500;color:var(--ink)}
+button.ro-create{flex:none;min-height:46px;margin:0;background:#1f6f43;color:#fff;border:0;border-radius:8px;padding:12px 18px;font-size:15px;font-weight:700;cursor:pointer}
 button.ro-create:hover,button.ro-create:focus-visible{background:#185a36}
+@media(max-width:600px){.ro-create-row{column-gap:10px}button.ro-create{padding:12px 14px}}
 .ro-head{display:flex;justify-content:space-between;align-items:flex-start;gap:8px 12px;flex-wrap:wrap}
 .ro-number{font-size:20px;font-weight:800;color:var(--brand)}
 .ro-sim{font-size:12px;color:var(--muted)}
@@ -130,7 +132,7 @@ button.ro-create:hover,button.ro-create:focus-visible{background:#185a36}
 .ro-complaint{font-weight:600}
 .ro-c textarea{min-height:0;resize:vertical;font-family:inherit;font-size:14px;padding:8px 10px}
 .ro-c .muted{margin-top:4px}
-@media(max-width:600px){.ro-fields{grid-template-columns:1fr}.ro-cue{margin-left:12px;margin-right:12px}
+@media(max-width:600px){.ro-fields{grid-template-columns:1fr}
 .ro-stages{grid-template-columns:1fr;gap:0;margin-top:8px}
 .ro-stages li{text-align:left;padding:4px 0 4px 28px;font-size:13px}
 .ro-stages li:before{top:7px;left:8px;margin-left:0}
@@ -188,6 +190,7 @@ html{scroll-padding-top:calc(var(--site-header-h,0px) + 12px)}
 @media(max-width:760px){header{position:relative;padding-top:68px}.brand-lockup{position:fixed;top:0;left:0;right:0;height:60px;z-index:40;display:flex;align-items:center;padding:6px 72px 6px 16px;box-sizing:border-box;background:var(--brand);box-shadow:0 2px 10px rgba(15,35,60,.22)}.brand-lockup h1{font-size:16px;line-height:1.2;min-width:0}.header-links .home-link.site-emblem-link{position:fixed;top:6px;right:12px;z-index:41}html{scroll-padding-top:72px}}
 @media(min-width:761px){header{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start}.brand-lockup{grid-column:1;grid-row:1}.header-intro{grid-column:1;grid-row:2}.header-links{grid-column:2;grid-row:1 / span 2;align-self:center}}
 @media(max-width:760px){body:has(.site-emblem-fallback) .brand-lockup{padding-right:146px}body:has(.site-emblem-fallback) .brand-lockup h1{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}}
+/*__WHATS_NEW_CSS__*/
 </style>
 </head>
 <body>
@@ -196,12 +199,8 @@ html{scroll-padding-top:calc(var(--site-header-h,0px) + 12px)}
   <div class="header-intro">
     <p>Paste a messy service email, breakdown report, or parts quote request. Get priority, category, probable parts, next action, and a draft reply.</p>
   </div>
-  <div class="header-links"><a class="writeup-link" href="https://jmottram-ai.com/tools/service-ticket-triage/">How this works</a><a class="home-link site-emblem-link" href="https://jmottram-ai.com"><img class="site-emblem" src="https://jmottram-ai.com/brand/site-emblem-dark.svg" alt="Back to jmottram-ai.com home" width="40" height="40" decoding="async"></a></div>
+  <div class="header-links"><!--__WHATS_NEW_HTML__--><a class="writeup-link" href="https://jmottram-ai.com/tools/service-ticket-triage/">How this works</a><a class="home-link site-emblem-link" href="https://jmottram-ai.com"><img class="site-emblem" src="https://jmottram-ai.com/brand/site-emblem-dark.svg" alt="Back to jmottram-ai.com home" width="40" height="40" decoding="async"></a></div>
 </header>
-<div id="roCue" class="ro-cue" role="note">
-  <span class="new-badge">New</span>
-  <span><b>Simulated Repair Order view.</b> Triage any ticket, then click <b>Create Work Order</b> on the result to open a simulated repair order with its lifecycle stages. A work order is never created automatically.</span>
-</div>
 <div id="accountBanner" class="account-banner" hidden>
   <div>
     <div class="kicker">Account context</div>
@@ -280,8 +279,8 @@ html{scroll-padding-top:calc(var(--site-header-h,0px) + 12px)}
       <div class="card ro-card" id="woCard" style="margin-bottom:12px">
         <h2>Simulated Repair Order <span class="new-badge">New</span></h2>
         <div id="woPrompt">
-          <div class="muted">Turn this triaged ticket into a simulated repair order: RO number, account, equipment, the 3 Cs (Complaint, Cause, Correction), lifecycle stages, warranty flag, and parts &amp; labor lines. Nothing is created until you click.</div>
-          <button type="button" class="ro-create" id="createWorkOrder">Create Work Order</button>
+          <div class="muted">Turn this triaged ticket into a simulated repair order: RO number, account, equipment, the 3 Cs (Complaint, Cause, Correction), lifecycle stages, warranty flag, and parts &amp; labor lines.</div>
+          <div class="ro-create-row"><button type="button" class="ro-create" id="createWorkOrder" aria-describedby="createWorkOrderNote">Create Work Order</button><span class="ro-create-note" id="createWorkOrderNote">A work order is never created automatically.</span></div>
         </div>
         <div id="repairOrder" data-ro-created="false" hidden aria-live="polite">
           <div class="ro-head">
@@ -342,6 +341,7 @@ html{scroll-padding-top:calc(var(--site-header-h,0px) + 12px)}
 <script type="application/json" id="account-deep-link">null</script>
 <script type="application/json" id="queue-seed">null</script>
 <script>
+/*__WHATS_NEW_JS__*/
 (function(){
   var header = document.querySelector('header');
   if (header) {
@@ -894,6 +894,7 @@ html{scroll-padding-top:calc(var(--site-header-h,0px) + 12px)}
 const REPAIR_ORDER_LIB_PLACEHOLDER = "/*__REPAIR_ORDER_LIB__*/";
 // Bake the shared repair-order lifecycle into the default UI once, so UI_HTML stays the served default page.
 UI_HTML = UI_HTML.replace(REPAIR_ORDER_LIB_PLACEHOLDER, () => repairOrderClientScript());
+UI_HTML = UI_HTML.replace("/*__WHATS_NEW_CSS__*/", () => WHATS_NEW_CSS).replace("<!--__WHATS_NEW_HTML__-->", () => whatsNewHtml()).replace("/*__WHATS_NEW_JS__*/", () => WHATS_NEW_JS);
 const QUEUE_SEED_PLACEHOLDER = '<script type="application/json" id="queue-seed">null</script>';
 UI_HTML = UI_HTML.replace(QUEUE_SEED_PLACEHOLDER, () => queueSeedScript());
 const ACCOUNT_PAYLOAD_PLACEHOLDER = '<script type="application/json" id="account-deep-link">null</script>';

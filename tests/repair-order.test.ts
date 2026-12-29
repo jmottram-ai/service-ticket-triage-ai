@@ -239,12 +239,13 @@ function assertNoRo(state: any, when: string) {
   assert.equal(state.roNumber, "", "no RO number " + when);
 }
 
-test("browser: landing view shows the New cue and no repair order", async (t) => {
+test("browser: landing view has no New banner, keeps the news in the what's new panel, and shows no repair order", async (t) => {
   if (!cdp) return t.skip("Chrome not available");
   const page = await openPage("/");
   try {
-    const cue = await page.eval<string>("document.getElementById('roCue').textContent");
-    assert.match(cue, /New/);
+    assert.equal(await page.eval<boolean>("document.getElementById('roCue') === null"), true);
+    const cue = await page.eval<string>("document.getElementById('whatsNewPanel').textContent");
+    assert.match(cue, /Simulated Repair Order/);
     assert.match(cue, /Create Work Order/);
     assertNoRo(await page.eval(RO_STATE), "on landing");
   } finally { await page.close(); }
