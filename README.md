@@ -67,7 +67,7 @@ Below the service queue, each of the 26 map customers has three or four past rep
 - History is synthetic and derived only from the account id, so it is identical on every load. Dates fall before the demo's fixed "today" (December 28, 2026).
 - Lines show quantities only. There are no prices, rates, costs or totals.
 - History is a separate dataset (`src/ro-history.ts`). It is never added to the queue, saved in the browser, or counted in open totals or status filters.
-- With no customer selected, a **Customer** menu in the history section chooses whose history is shown. It starts on the first customer alphabetically. An unknown `?account=` id shows no history.
+- History follows the customer chosen in the queue's **Customer** filter. With **All customers** selected it asks you to choose one. An unknown `?account=` id has no history.
 
 ## CRM link
 
@@ -80,6 +80,12 @@ A slim bar above the header links the four demos: Field Sales, Territory Map, Tr
 Arriving with `?from=field-sales`, `?from=map` or `?from=inventory` shows a dismissible banner naming that demo, with a link back. Any other value is ignored and never written into the page. On an account page only one back link is shown: for `from=map` the existing **← Back to Territory Map** link is kept, and for `from=field-sales` the banner's link replaces it until the banner is dismissed.
 
 Both bars scroll away with the page. The styles, markup and script live in `src/suite-bar.ts`. To reuse them in another demo, copy the markup, `SUITE_BAR_CSS` and `SUITE_BAR_JS` and set that demo's id; without server rendering the script builds the banner itself.
+
+## Customer filter
+
+The **Customer** filter beside the status filter narrows the queue to one of the 26 customers. Customers are listed alphabetically with their open count, and the filter combines with the status filter. **Clear customer** returns to **All customers**.
+
+The filter and `?account=` share one state. Arriving from the map selects that customer, and changing the filter updates the address without reloading or adding Back-button steps. The summary, repair order history, CRM links and **← Back to Territory Map** follow the selection, and new tickets are filed under it. If nothing matches, the queue says so and offers buttons to widen the view. An unknown but valid account id keeps its existing scoped view and can be cleared; a malformed one falls back to all customers.
 
 ## Architecture
 
@@ -229,6 +235,7 @@ src/repair-order.ts        Simulated Repair Order lifecycle and content (shared 
 src/ro-history.ts         Per-customer read-only repair order history
 src/crm-link.ts           Links from tickets and repair orders to the customer's CRM record
 src/suite-bar.ts          Shared suite bar and ?from= handoff banner
+src/customer-filter.ts    Queue customer filter, shared with the ?account= state
 data/sample-tickets.json  5 synthetic service tickets
 tests/triage.test.ts      Unit + HTTP handler tests (provider calls mocked)
 tests/account-context.test.ts  Account deep-link parsing, XSS, and default-view tests

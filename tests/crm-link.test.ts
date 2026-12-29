@@ -26,8 +26,12 @@ test("browser: every ticket, work order and past repair order links to its CRM r
   const page = await openPage("/");
   try {
     assert.equal(await page.eval("document.getElementById('crmContext').hidden"), true);
-    await page.eval("(() => { const f = document.getElementById('queueStatusFilter'); f.value = 'all'; f.dispatchEvent(new Event('change')); const s = document.getElementById('historyCustomer'); s.value = 'lone-star-pipeline'; s.dispatchEvent(new Event('change')); })()");
+    await page.eval("(() => { const f = document.getElementById('queueStatusFilter'); f.value = 'all'; f.dispatchEvent(new Event('change')); })()");
     const links = await page.eval(LINKS);
+    await page.eval("(() => { const s = document.getElementById('queueCustomerFilter'); s.value = 'lone-star-pipeline'; s.dispatchEvent(new Event('change')); })()");
+    links.push(...(await page.eval(LINKS)));
+    await page.eval("document.getElementById('queueCustomerClear').click()");
+    await page.eval("new Promise((r) => { const w = () => document.querySelector('#samples .chip') ? r() : setTimeout(w, 50); w(); })");
     for (const s of ["New", "Triaged", "Converted to WO", "Closed", "history"]) assert.ok(links.some((l: any) => l.status === s), s);
     for (const l of links) assert.equal(l.href, url(l.id));
     const ctx = await page.eval("(() => { const li = document.querySelector('#queueList .queue-row'); li.querySelector('.queue-open').click(); return [li.getAttribute('data-account'), document.querySelector('#crmContext a').href]; })()");

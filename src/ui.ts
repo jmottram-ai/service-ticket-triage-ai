@@ -1,8 +1,10 @@
 import { accountPayloadScript, parseAccountQuery, type AccountDeepLink } from "./account-context.ts";
+import { EARLY_QUEUE_JS, prerenderRows } from "./queue-prerender.ts";
 import { MAP_ACCOUNTS, buildSeedQueue, openBreakdownFor, queueSeedScript } from "./queue.ts";
 import { repairOrderClientScript } from "./repair-order.ts";
 import { CRM_LINK_CSS, CRM_LINK_JS, crmContextHtml, withHistoryCrmLinks } from "./crm-link.ts";
-import { DEFAULT_HISTORY_ACCOUNT, RO_HISTORY_CSS, RO_HISTORY_JS, historyHtml, historyScript } from "./ro-history.ts";
+import { CUSTOMER_FILTER_CSS, CUSTOMER_FILTER_JS, customerFilterHtml } from "./customer-filter.ts";
+import { RO_HISTORY_CSS, RO_HISTORY_JS, historyHtml, historyScript } from "./ro-history.ts";
 import { SUITE_BAR_CSS, SUITE_BAR_JS, parseFrom, suiteTopHtml } from "./suite-bar.ts";
 import { WHATS_NEW_CSS, WHATS_NEW_JS, whatsNewHtml } from "./whats-new.ts";
 
@@ -194,7 +196,7 @@ html{scroll-padding-top:calc(var(--site-header-h,0px) + 12px)}
 @media(max-width:760px){header{position:relative;padding-top:68px}.brand-lockup{position:fixed;top:0;left:0;right:0;height:60px;z-index:40;display:flex;align-items:center;padding:6px 72px 6px 16px;box-sizing:border-box;background:var(--brand);box-shadow:0 2px 10px rgba(15,35,60,.22)}.brand-lockup h1{font-size:16px;line-height:1.2;min-width:0}.header-links .home-link.site-emblem-link{position:fixed;top:6px;right:12px;z-index:41}html{scroll-padding-top:72px}}
 @media(min-width:761px){header{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start}.brand-lockup{grid-column:1;grid-row:1}.header-intro{grid-column:1;grid-row:2}.header-links{grid-column:2;grid-row:1 / span 2;align-self:center}}
 @media(max-width:760px){body:has(.site-emblem-fallback) .brand-lockup{padding-right:146px}body:has(.site-emblem-fallback) .brand-lockup h1{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}}
-/*__WHATS_NEW_CSS__*//*__SUITE_CSS__*//*__HISTORY_CSS__*//*__CRM_CSS__*/
+/*__WHATS_NEW_CSS__*//*__SUITE_CSS__*//*__HISTORY_CSS__*//*__CRM_CSS__*//*__FILTER_CSS__*/
 </style>
 </head>
 <body>
@@ -222,10 +224,11 @@ html{scroll-padding-top:calc(var(--site-header-h,0px) + 12px)}
   <div class="queue-head">
     <div>
       <h2 id="queueTitle">Service queue · tickets &amp; work orders</h2>
-      <div class="muted" id="queueSummary"></div>
+      <div role="status" class="muted" id="queueSummary"></div>
     </div>
     <div class="queue-tools">
-      <label for="queueStatusFilter" style="margin:0">Status</label>
+      <!--__FILTER_HTML__-->
+      <div class="queue-filter"><label for="queueStatusFilter" style="margin:0">Status</label>
       <select id="queueStatusFilter">
         <option value="open" selected>Open (tickets + work orders)</option>
         <option value="all">All statuses</option>
@@ -241,7 +244,7 @@ html{scroll-padding-top:calc(var(--site-header-h,0px) + 12px)}
           <option value="wo:Tech Working on It">WO · Tech Working on It</option>
           <option value="wo:Completed">WO · Completed</option>
         </optgroup>
-      </select>
+      </select></div>
       <button type="button" class="small" id="resetDemoData">Reset demo data</button>
     </div>
   </div>
@@ -445,8 +448,7 @@ html{scroll-padding-top:calc(var(--site-header-h,0px) + 12px)}
     var first = samples.filter(function(it){ return it.status !== 'Converted to WO'; })[0] || samples[0];
     if (first) openQueueItem(first.id);
   }
-  $('clearAccountFilter').addEventListener('click', function(){ window.location.href = '/'; });
-
+  
   // ---- Service queue: seeded tickets + work orders, with browser-saved changes ----
   var QUEUE_KEY = 'triage-queue-v1';
   var MAP_ORIGIN_URL = 'https://map.jmottram-ai.com';
@@ -543,6 +545,7 @@ html{scroll-padding-top:calc(var(--site-header-h,0px) + 12px)}
     $('queueSummary').textContent = breakdownLabel(b) + (queueAccountId ? ' for this account' : ' across ' + (seedData.accounts || []).length + ' map accounts') + ' · showing ' + shown.length;
     if (queueAccountId) $('accountBannerMeta').textContent = breakdownLabel(b);
     list.innerHTML = '';
+    list.style.minHeight = '';
     if (!shown.length) {
       var li0 = document.createElement('li'); li0.className = 'muted'; li0.textContent = 'No items match this view.'; list.appendChild(li0);
     }
@@ -746,7 +749,7 @@ html{scroll-padding-top:calc(var(--site-header-h,0px) + 12px)}
     applyAccountDeepLink(accountLink);
   } else {
     fetch('/api/samples').then(function(r){ return r.json(); }).then(function(d){
-      renderChips(d.samples || [], false);
+      if (!queueAccountId) renderChips(d.samples || [], false);
     });
   }
 
@@ -895,6 +898,7 @@ html{scroll-padding-top:calc(var(--site-header-h,0px) + 12px)}
   });
 /*__HISTORY_JS__*/
 /*__CRM_JS__*/
+/*__FILTER_JS__*/
 })();
 </script>
 <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "53a13737f1c449678388060961bcebe1"}'></script><!-- End Cloudflare Web Analytics -->
@@ -912,7 +916,7 @@ UI_HTML = UI_HTML.replace(QUEUE_SEED_PLACEHOLDER, () => queueSeedScript());
 {
   const b = openBreakdownFor(buildSeedQueue(), null);
   const summary = b.open + " open · " + b.tickets + (b.tickets === 1 ? " ticket" : " tickets") + " · " + b.workOrders + (b.workOrders === 1 ? " work order" : " work orders") + " across " + MAP_ACCOUNTS.length + " map accounts · showing " + b.open;
-  UI_HTML = UI_HTML.replace('<div class="muted" id="queueSummary"></div>', () => '<div class="muted" id="queueSummary">' + summary + "</div>");
+  UI_HTML = UI_HTML.replace('<div role="status" class="muted" id="queueSummary"></div>', () => '<div role="status" class="muted" id="queueSummary">' + summary + "</div>");
 }
 const ACCOUNT_PAYLOAD_PLACEHOLDER = '<script type="application/json" id="account-deep-link">null</script>';
 
@@ -922,13 +926,18 @@ UI_HTML = UI_HTML.replace("/*__CRM_CSS__*/", () => CRM_LINK_CSS).replace("/*__CR
 const SUITE_HOST_CSS = "@media(max-width:760px){body{padding-top:60px}header{padding-top:10px}}\n";
 UI_HTML = UI_HTML.replace("/*__SUITE_CSS__*/", () => SUITE_BAR_CSS + SUITE_HOST_CSS).replace("/*__SUITE_JS__*/", () => SUITE_BAR_JS);
 const withSuite = (html: string, top: string) => html.replace("<!--__SUITE_HTML__-->", () => top.replace('id="suiteTop"', 'id="suiteTop" data-server'));
+UI_HTML = UI_HTML.replace("/*__FILTER_CSS__*/", () => CUSTOMER_FILTER_CSS).replace("/*__FILTER_JS__*/", () => CUSTOMER_FILTER_JS).replace("<!--__HISTORY_DATA__-->", () => historyScript());
 const UI_TEMPLATE = UI_HTML;
-const withHistory = (html: string, accountId: string | null) =>
-  html.replace("<!--__HISTORY_HTML__-->", () => withHistoryCrmLinks(historyHtml(accountId), accountId ?? DEFAULT_HISTORY_ACCOUNT))
-    .replace("<!--__CRM_CONTEXT__-->", () => crmContextHtml(accountId)).replace("<!--__HISTORY_DATA__-->", () => historyScript(accountId));
+const SEED_ITEMS = buildSeedQueue();
+const withHistory = (html: string, p: AccountDeepLink | null) => {
+  const accountId = p ? p.accountId : null;
+  const countFor = (id: string) => (p && !MAP_ACCOUNTS.some((a) => a.id === id) ? { open: p.tickets.length } : openBreakdownFor(SEED_ITEMS, id));
+  return html.replace("<!--__HISTORY_HTML__-->", () => withHistoryCrmLinks(historyHtml(accountId), accountId))
+    .replace("<!--__FILTER_HTML__-->", () => customerFilterHtml(p, countFor))
+    .replace("<!--__CRM_CONTEXT__-->", () => crmContextHtml(accountId));
+};
 UI_HTML = withSuite(withHistory(UI_TEMPLATE, null), suiteTopHtml("triage"));
 
-const SEED_ITEMS = buildSeedQueue();
 const escHtml = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 function countLabel(b: { open: number; tickets: number; workOrders: number }): string {
   return b.open + " open · " + b.tickets + (b.tickets === 1 ? " ticket" : " tickets") + " · " + b.workOrders + (b.workOrders === 1 ? " work order" : " work orders");
@@ -939,12 +948,16 @@ function prerenderAccount(html: string, p: AccountDeepLink): string {
   const known = MAP_ACCOUNTS.some((a) => a.id === p.accountId);
   const b = known ? openBreakdownFor(SEED_ITEMS, p.accountId) : { open: p.tickets.length, tickets: p.tickets.length, workOrders: 0 };
   const name = escHtml(p.accountName || "");
+  const rows = prerenderRows(known
+    ? SEED_ITEMS.filter((i) => i.accountId === p.accountId)
+    : p.tickets.map((t) => ({ ...t, accountId: p.accountId, accountName: p.accountName, status: "New" as const, seeded: true, workOrder: null })));
+  if (rows) html = html.replace('<ul class="queue-list" id="queueList"></ul>', () => '<ul class="queue-list" id="queueList">' + rows + "</ul>" + EARLY_QUEUE_JS);
   return html
     .replace('<div id="accountBanner" class="account-banner" hidden>', '<div id="accountBanner" class="account-banner">')
     .replace('<div class="name" id="accountBannerName"></div>', () => '<div class="name" id="accountBannerName">' + name + "</div>")
     .replace('<div class="muted" id="accountBannerMeta"></div>', () => '<div class="muted" id="accountBannerMeta">' + countLabel(b) + "</div>")
     .replace('<h2 id="queueTitle">Service queue · tickets &amp; work orders</h2>', () => '<h2 id="queueTitle">Service queue · ' + name + "</h2>")
-    .replace(/<div class="muted" id="queueSummary">[^<]*<\/div>/, () => '<div class="muted" id="queueSummary">' + countLabel(b) + " for this account · showing " + b.open + "</div>");
+    .replace(/<div role="status" class="muted" id="queueSummary">[^<]*<\/div>/, () => '<div role="status" class="muted" id="queueSummary">' + countLabel(b) + " for this account · showing " + b.open + "</div>");
 }
 
 /** Serves the default UI, or injects a sanitized account deep-link payload when ?account= is present. */
@@ -954,7 +967,7 @@ export function renderUiHtml(params: URLSearchParams = new URLSearchParams()): s
   if (!payload) return from ? withSuite(withHistory(UI_TEMPLATE, null), suiteTopHtml("triage", from)) : UI_HTML;
   const known = MAP_ACCOUNTS.some((a) => a.id === payload.accountId) ? payload.accountId : null;
   // Never two back links: the account banner keeps its own for the map, and yields it to Field Sales until dismissed.
-  let html = prerenderAccount(withHistory(UI_TEMPLATE, payload.accountId), payload);
+  let html = prerenderAccount(withHistory(UI_TEMPLATE, payload), payload);
   html = withSuite(html, suiteTopHtml("triage", from, known, from?.id === "map"));
   if (from?.id === "field-sales") html = html.replace('<a id="backToMap"', '<a hidden data-suite-restore id="backToMap"');
   return html.replace(ACCOUNT_PAYLOAD_PLACEHOLDER, () => accountPayloadScript(payload));

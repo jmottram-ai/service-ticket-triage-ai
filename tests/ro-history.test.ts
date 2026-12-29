@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { MAP_ACCOUNTS, buildSeedQueue, openBreakdownFor } from "../src/queue.ts";
-import { DEFAULT_HISTORY_ACCOUNT, DEMO_TODAY, historyRowHtml, repairHistoryFor } from "../src/ro-history.ts";
+import { HISTORY_PROMPT, DEMO_TODAY, historyRowHtml, repairHistoryFor } from "../src/ro-history.ts";
 import { getHtml, hasBrowser, openPage, pageErrors, payloadFrom, useBrowser } from "./helpers/browser.ts";
 
 useBrowser();
@@ -50,19 +50,18 @@ test("history leaves the seeded queue and all 26 open counts unchanged", async (
     const served = payloadFrom(html, "queue-seed").items;
     assert.deepEqual(served, JSON.parse(JSON.stringify(seed)));
     assert.ok(html.includes('id="accountBannerMeta">' + n + " open · "), id);
-    assert.deepEqual(Object.keys(payloadFrom(html, "ro-history-data")), [id]);
+    assert.ok(html.includes('aria-labelledby="historyTitle" data-account="' + id + '"'));
     assert.ok(html.indexOf('id="roHistory"') > html.indexOf('id="queueNote"'));
   }
   assert.deepEqual(openBreakdownFor(seed, "lone-star-pipeline"), { open: 12, tickets: 8, workOrders: 4 });
 });
 
-test("history section: picker without a customer, none for an unknown customer", async () => {
+test("history section: a prompt without a customer, a note for an unknown one", async () => {
   const home = await getHtml();
-  assert.match(home, /id="historyCustomer"/);
-  assert.ok(home.includes('data-account="' + DEFAULT_HISTORY_ACCOUNT + '"'));
+  assert.ok(home.includes(HISTORY_PROMPT));
+  assert.doesNotMatch(home, /<li class="hist-row" data-history-ro="RO-/);
   assert.equal(Object.keys(payloadFrom(home, "ro-history-data")).length, 26);
-  assert.doesNotMatch(await getHtml("/?account=lone-star-pipeline"), /id="historyCustomer"/);
-  assert.doesNotMatch(await getHtml("/?account=unknown-co"), /id="roHistory"/);
+  assert.match(await getHtml("/?account=unknown-co"), /There is no repair order history for this account\.<\/div>/);
 });
 
 test("browser: past repair orders open read-only in the shared detail and never touch the queue", async (t) => {
@@ -103,20 +102,24 @@ test("browser: past repair orders open read-only in the shared detail and never 
   } finally { await page.close(); }
 });
 
-test("browser: the picker switches customers and renders the same rows as the server", async (t) => {
+test("browser: history follows the customer filter and renders the same rows as the server", async (t) => {
   if (!hasBrowser()) return t.skip("Chrome not available");
-  const page = await openPage("/", 390, 800);
+  const page = await openPage("/?account=lone-star-pipeline", 390, 800);
   try {
     const r = await page.eval(String.raw`(() => {
-      const s = document.getElementById('historyCustomer'), l = document.getElementById('historyList');
-      const start = l.innerHTML, v = s.value;
-      s.value = 'lone-star-pipeline'; s.dispatchEvent(new Event('change'));
-      const other = [...l.children].map((li) => li.getAttribute('data-history-ro'));
-      s.value = v; s.dispatchEvent(new Event('change'));
-      return { other, same: l.innerHTML === start, overflow: document.documentElement.scrollWidth > innerWidth };
+      const s = document.getElementById('queueCustomerFilter'), l = document.getElementById('historyList');
+      const pick = (v) => { s.value = v; s.dispatchEvent(new Event('change')); };
+      const start = l.innerHTML;
+      pick('');
+      const none = l.children.length;
+      pick('lone-star-pipeline');
+      return { none, same: l.innerHTML === start, overflow: document.documentElement.scrollWidth > innerWidth };
     })()`);
-    assert.deepEqual(r.other, repairHistoryFor("lone-star-pipeline").map((x) => x.roNumber));
-    assert.equal(r.same, true);
-    assert.equal(r.overflow, false);
+    assert.deepEqual(r, { none: 0, same: true, overflow: false });
   } finally { await page.close(); }
+});
+
+test("served styles have balanced braces", async () => {
+  const css = (await getHtml()).match(/<style>([\s\S]*?)<\/style>/)![1]!;
+  assert.equal(css.split("{").length, css.split("}").length);
 });

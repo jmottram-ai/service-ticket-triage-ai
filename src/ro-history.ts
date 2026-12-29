@@ -175,9 +175,6 @@ export function repairHistoryFor(accountId: string | null | undefined): PastRepa
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
 const SORTED = MAP_ACCOUNTS.slice().sort((a, b) => a.name.localeCompare(b.name, "en"));
-/** With no customer selected, the history section starts on the first customer alphabetically. */
-export const DEFAULT_HISTORY_ACCOUNT = SORTED[0]!.id;
-
 export function historyRowHtml(ro: PastRepairOrder): string {
   const c = (k: string, v: string) => "<div><dt>" + k + "</dt><dd>" + esc(v) + "</dd></div>";
   return (
@@ -194,20 +191,17 @@ export function historyRowHtml(ro: PastRepairOrder): string {
 
 export const historySummary = (n: number) => n + " completed repair order" + (n === 1 ? "" : "s") + " · read-only · not part of the open queue";
 
+export const HISTORY_PROMPT = "Choose a customer in the filter above to see their past repair orders.";
+export const HISTORY_NONE = "There is no repair order history for this account.";
+export const historyTitle = (name: string | null) => "Repair order history" + (name ? " · " + name : "");
+
 /** Server-rendered so the section holds its final size before any script runs. */
 export function historyHtml(accountId: string | null): string {
-  const id = accountId ?? DEFAULT_HISTORY_ACCOUNT;
-  const list = repairHistoryFor(id);
-  if (!list.length) return "";
-  const picker = accountId
-    ? ""
-    : '<div class="hist-picker"><label for="historyCustomer">Customer</label><select id="historyCustomer">' +
-      SORTED.map((a) => '<option value="' + a.id + '"' + (a.id === id ? " selected" : "") + ">" + esc(a.name) + "</option>").join("") +
-      "</select></div>";
+  const list = repairHistoryFor(accountId);
   return (
-    '<section id="roHistory" class="hist-panel" aria-labelledby="historyTitle" data-account="' + id + '">' +
-    '<div class="hist-head"><div><h2 id="historyTitle">Repair order history' + (accountId ? " · " + esc(list[0]!.accountName) : "") + "</h2>" +
-    '<div class="muted" id="historySummary">' + historySummary(list.length) + "</div></div>" + picker + "</div>" +
+    '<section id="roHistory" class="hist-panel" aria-labelledby="historyTitle" data-account="' + (list.length ? accountId : "") + '">' +
+    '<div class="hist-head"><div><h2 id="historyTitle">' + esc(historyTitle(list.length ? list[0]!.accountName : null)) + "</h2>" +
+    '<div class="muted" id="historySummary">' + (list.length ? historySummary(list.length) : accountId ? HISTORY_NONE : HISTORY_PROMPT) + "</div></div>" + '<button type="button" class="hist-choose" id="historyChoose"' + (accountId ? " hidden" : "") + ">Choose a customer</button></div>" +
     '<ul class="hist-list" id="historyList">' + list.map(historyRowHtml).join("") + "</ul>" +
     '<div class="hist-detail" id="historyDetail" role="region" aria-labelledby="historyDetailTitle" hidden>' +
     '<div class="hist-detail-bar"><h3 id="historyDetailTitle" tabindex="-1">Past repair order</h3>' +
@@ -216,21 +210,24 @@ export function historyHtml(accountId: string | null): string {
   );
 }
 
-export function historyScript(accountId: string | null): string {
-  const ids = accountId ? [accountId] : SORTED.map((a) => a.id);
-  const data: Record<string, PastRepairOrder[]> = {};
-  for (const id of ids) { const l = repairHistoryFor(id); if (l.length) data[id] = l; }
-  return '<script type="application/json" id="' + RO_HISTORY_SCRIPT_ID + '">' + jsonForHtmlScript(data) + "<\/script>";
+/** Every customer's history, without the fields that are the same on all records. */
+export function historyScript(): string {
+  const data: Record<string, unknown[]> = {};
+  for (const { id } of SORTED) {
+    data[id] = repairHistoryFor(id).map(({ accountId, accountName, stages, stageIndex, simulated, complaintSource, woStatus, ...rest }) => rest);
+  }
+  return '<script type="application/json" id="' + RO_HISTORY_SCRIPT_ID + '">' + jsonForHtmlScript(data) + "</script>";
 }
 
 export const RO_HISTORY_CSS = String.raw`/* repair order history */
 .hist-panel{max-width:1200px;margin:28px auto 0;padding:14px 16px;background:#eef1f4;border:1px solid #cfd6de;border-top:4px solid #7b8896;border-radius:10px}
 .hist-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px 16px;flex-wrap:wrap}
 .hist-head h2{margin:0;font-size:15px;text-transform:uppercase;letter-spacing:.04em;color:#4b5b6b}
-.hist-picker{display:flex;align-items:center;gap:8px;max-width:100%}
-.hist-picker label{margin:0}
-.hist-picker select{width:auto;min-width:0;min-height:44px;padding:6px 8px;font-size:14px}
 .hist-list{list-style:none;margin:10px 0 0;padding:0;display:flex;flex-direction:column;gap:8px}
+.hist-list:empty{margin:0}
+.hist-head:has(.hist-choose:not([hidden])){align-items:center}
+.hist-choose{min-height:44px;border:1px solid var(--brand2);background:#fff;color:var(--brand);border-radius:8px;padding:6px 14px;font:inherit;font-size:13.5px;font-weight:600;cursor:pointer}
+.hist-choose:focus-visible{outline:2px solid var(--brand2);outline-offset:2px}
 .hist-row{background:#fafbfc;border:1px solid #d5dbe1;border-radius:8px;padding:10px 12px 4px}
 .hist-row.on{border-color:#4b5b6b;box-shadow:inset 3px 0 0 #4b5b6b}
 .hist-top{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;font-size:14px}
@@ -255,8 +252,7 @@ export const RO_HISTORY_CSS = String.raw`/* repair order history */
 .hist-detail .ro-fields>div:last-child .k{font-size:0}
 .hist-detail .ro-fields>div:last-child .k::before{content:"Completed on";font-size:12px}
 .hist-ro-text{overflow-wrap:anywhere}
-@media(max-width:760px){.hist-cs{grid-template-columns:1fr;gap:4px;font-size:13px}.hist-cs>div{display:grid;grid-template-columns:84px minmax(0,1fr);gap:6px}.hist-cs dt{font-size:10.5px;letter-spacing:.02em;padding-top:2px}.hist-tags{margin-left:0;width:100%}.hist-row{padding:8px 10px 0}.hist-top{gap:2px 10px}.hist-picker{width:100%}.hist-picker select{flex:1}.hist-detail{padding:8px 10px 12px;margin:4px -6px 6px}.hist-detail .ro-fields{grid-template-columns:1fr 1fr;font-size:14px}.hist-panel{padding:12px 10px}}
-`;
+@media(max-width:760px){.hist-cs{grid-template-columns:1fr;gap:4px;font-size:13px}.hist-cs>div{display:grid;grid-template-columns:84px minmax(0,1fr);gap:6px}.hist-cs dt{font-size:10.5px;letter-spacing:.02em;padding-top:2px}.hist-tags{margin-left:0;width:100%}.hist-row{padding:8px 10px 0}.hist-top{gap:2px 10px}.hist-detail{padding:8px 10px 12px;margin:4px -6px 6px}.hist-detail .ro-fields{grid-template-columns:1fr 1fr;font-size:14px}.hist-panel{padding:12px 10px}}`;
 
 /** Runs inside the page's main closure and borrows its repair order detail. */
 export const RO_HISTORY_JS = String.raw`(function(){
@@ -264,12 +260,17 @@ export const RO_HISTORY_JS = String.raw`(function(){
   if (!panel) return;
   var data = {};
   try { data = JSON.parse($('ro-history-data').textContent) || {}; } catch (e) {}
-  var list = $('historyList'), detail = $('historyDetail'), slot = $('historyDetailSlot'), picker = $('historyCustomer');
+  var list = $('historyList'), detail = $('historyDetail'), slot = $('historyDetailSlot');
   var roEl = $('repairOrder'), home = roEl.parentNode, homeNext = roEl.nextSibling;
   var sim = roEl.querySelector('.ro-sim'), simText = sim.textContent;
   var openNo = null, saved = null, extras = [];
   function escH(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
-  function rows(){ return data[panel.getAttribute('data-account')] || []; }
+  function rows(){
+    var id = panel.getAttribute('data-account');
+    var acct = (seedData.accounts || []).filter(function(a){ return a.id === id; })[0];
+    if (!acct) return [];
+    return (data[id] || []).map(function(r){ return Object.assign({ accountId: id, accountName: acct.name, stages: RO_STAGES.slice(), stageIndex: RO_STAGES.length - 1, woStatus: WO_CLOSED_STATUS, complaintSource: 'demo-summary', simulated: true }, r); });
+  }
   function rowHtml(ro){
     function c(k, v){ return '<div><dt>' + k + '</dt><dd>' + escH(v) + '</dd></div>'; }
     return '<li class="hist-row" data-history-ro="' + ro.roNumber + '">' +
@@ -339,16 +340,17 @@ export const RO_HISTORY_JS = String.raw`(function(){
   });
   $('historyClose').addEventListener('click', function(){ close(true); });
   detail.addEventListener('keydown', function(e){ if (e.key === 'Escape') close(true); });
-  if (picker) {
-    picker.value = panel.getAttribute('data-account');
-    picker.addEventListener('change', function(){
-      close(false);
-      panel.setAttribute('data-account', picker.value);
-      var r = rows();
-      list.innerHTML = r.map(rowHtml).join('');
-      $('historySummary').textContent = r.length + ' completed repair order' + (r.length === 1 ? '' : 's') + ' · read-only · not part of the open queue';
-      list.dispatchEvent(new CustomEvent('ro-history-render', { bubbles: true }));
-    });
-  }
+  document.addEventListener('queue-customer-change', function(e){
+    close(false);
+    var id = e.detail.accountId;
+    var acct = (seedData.accounts || []).filter(function(a){ return a.id === id; })[0];
+    panel.setAttribute('data-account', acct ? id : '');
+    $('historyChoose').hidden = !!id;
+    var r = rows();
+    list.innerHTML = r.map(rowHtml).join('');
+    $('historyTitle').textContent = 'Repair order history' + (acct ? ' · ' + acct.name : '');
+    $('historySummary').textContent = r.length ? r.length + ' completed repair order' + (r.length === 1 ? '' : 's') + ' · read-only · not part of the open queue' : (id ? 'There is no repair order history for this account.' : 'Choose a customer in the filter above to see their past repair orders.');
+    list.dispatchEvent(new CustomEvent('ro-history-render', { bubbles: true }));
+  });
 })();
 `;

@@ -26,7 +26,7 @@ export function crmContextHtml(accountId: string | null): string {
 }
 
 /** Adds the link beside each past repair order's button. */
-export function withHistoryCrmLinks(html: string, accountId: string): string {
+export function withHistoryCrmLinks(html: string, accountId: string | null): string {
   const link = crmLinkHtml(accountId);
   return link ? html.replace(/(<div class="hist-actions"><button[^>]*>[^<]*<\/button>)/g, (_m, s) => s + link) : html;
 }
