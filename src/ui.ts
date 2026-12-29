@@ -1,5 +1,5 @@
 import { accountPayloadScript, parseAccountQuery, type AccountDeepLink } from "./account-context.ts";
-import { queueSeedScript } from "./queue.ts";
+import { MAP_ACCOUNTS, buildSeedQueue, openBreakdownFor, queueSeedScript } from "./queue.ts";
 import { repairOrderClientScript } from "./repair-order.ts";
 import { WHATS_NEW_CSS, WHATS_NEW_JS, whatsNewHtml } from "./whats-new.ts";
 
@@ -152,7 +152,6 @@ button.ro-create:hover,button.ro-create:focus-visible{background:#185a36}
 .queue-tools select{width:auto;padding:6px 8px;font-size:13px}
 .queue-list{list-style:none;margin:10px 0 0;padding:0;display:flex;flex-direction:column;gap:6px;max-height:640px;overflow:auto}
 #queueList:empty{min-height:640px}
-.queue-panel:has(#queueList:empty) > *,body:has(#queueList:empty) main{visibility:hidden}
 .queue-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center;border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:#f8fafc}
 .queue-row.on{border-color:var(--brand2);background:#eef4fa;box-shadow:inset 3px 0 0 var(--brand)}
 .queue-open{all:unset;cursor:pointer;font-weight:600;color:var(--brand);display:flex;align-items:center;min-height:44px;width:100%}
@@ -899,6 +898,12 @@ UI_HTML = UI_HTML.replace(REPAIR_ORDER_LIB_PLACEHOLDER, () => repairOrderClientS
 UI_HTML = UI_HTML.replace("/*__WHATS_NEW_CSS__*/", () => WHATS_NEW_CSS).replace("<!--__WHATS_NEW_HTML__-->", () => whatsNewHtml()).replace("/*__WHATS_NEW_JS__*/", () => WHATS_NEW_JS);
 const QUEUE_SEED_PLACEHOLDER = '<script type="application/json" id="queue-seed">null</script>';
 UI_HTML = UI_HTML.replace(QUEUE_SEED_PLACEHOLDER, () => queueSeedScript());
+// Serve the default queue summary so the header above the list has its final size before the script runs.
+{
+  const b = openBreakdownFor(buildSeedQueue(), null);
+  const summary = b.open + " open · " + b.tickets + (b.tickets === 1 ? " ticket" : " tickets") + " · " + b.workOrders + (b.workOrders === 1 ? " work order" : " work orders") + " across " + MAP_ACCOUNTS.length + " map accounts · showing " + b.open;
+  UI_HTML = UI_HTML.replace('<div class="muted" id="queueSummary"></div>', () => '<div class="muted" id="queueSummary">' + summary + "</div>");
+}
 const ACCOUNT_PAYLOAD_PLACEHOLDER = '<script type="application/json" id="account-deep-link">null</script>';
 
 /** Serves the default UI, or injects a sanitized account deep-link payload when ?account= is present. */

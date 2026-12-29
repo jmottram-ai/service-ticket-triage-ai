@@ -6,10 +6,9 @@
 // ---- Release notes for this demo. Update this block with each release that changes what visitors can do. ----
 export const WHATS_NEW = {
   date: "Dec 30",
+  // Add newer release notes above this one, three lines at most.
   notes: [
-    "Turn any triaged ticket into a Simulated Repair Order with one click on Create Work Order.",
-    "Work from the 3 Cs: the Complaint is filled in, and your technician adds Cause and Correction.",
-    "Move the job from Intake to Invoiced, with the warranty flag and parts and labor lines in view.",
+    "Turn any triaged ticket into a simulated repair order, with the complaint filled in and space for your technician's cause and correction.",
   ],
 };
 // ---- End of release notes. ----

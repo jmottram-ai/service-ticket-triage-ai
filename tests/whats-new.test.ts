@@ -8,18 +8,25 @@ import { join } from "node:path";
 import { handleRequest } from "../src/index.ts";
 import { WHATS_NEW, whatsNewHtml } from "../src/whats-new.ts";
 
+// Update these two constants together with WHATS_NEW in src/whats-new.ts.
+const EXPECTED_DATE = "Dec 30";
+const EXPECTED_NOTES = [
+  "Turn any triaged ticket into a simulated repair order, with the complaint filled in and space for your technician's cause and correction.",
+];
+
 const getHtml = async (path = "/") => (await handleRequest(new Request("https://triage.jmottram-ai.com" + path))).text();
 
-test("what's new button shows the release date and two or three plain notes", async () => {
+test("what's new button shows the release date and up to three plain notes", async () => {
   const html = await getHtml();
-  assert.equal(WHATS_NEW.date, "Dec 30");
-  assert.ok(WHATS_NEW.notes.length >= 2 && WHATS_NEW.notes.length <= 3);
-  assert.match(html, /<button type="button" class="whats-new-btn" id="whatsNewBtn" aria-expanded="false" aria-controls="whatsNewPanel">Updated Dec 30<\/button>/);
+  assert.equal(WHATS_NEW.date, EXPECTED_DATE);
+  assert.deepEqual(WHATS_NEW.notes, EXPECTED_NOTES);
+  assert.ok(WHATS_NEW.notes.length >= 1 && WHATS_NEW.notes.length <= 3);
+  assert.ok(html.includes('<button type="button" class="whats-new-btn" id="whatsNewBtn" aria-expanded="false" aria-controls="whatsNewPanel">Updated ' + EXPECTED_DATE + "</button>"));
   for (const n of WHATS_NEW.notes) {
     assert.ok(html.includes("<li>" + n + "</li>"), n);
     assert.doesNotMatch(n, /\bPR\b|#\d|\b(API|deploy|commit|merge|CSP|JSON|frontend|backend)\b/i);
   }
-  assert.match(WHATS_NEW.notes.join(" "), /Simulated Repair Order/);
+  assert.match(WHATS_NEW.notes.join(" "), /simulated repair order/i);
   assert.doesNotMatch(html, /__WHATS_NEW_/);
   assert.ok(whatsNewHtml({ date: "Jan 1", notes: ["<b>x</b>"] }).includes("&lt;b&gt;x&lt;/b&gt;"));
 });
@@ -36,7 +43,6 @@ test("what's new panel is closed in the served page and links to the roadmap in 
 test("the banner is gone and the work order line sits beside the Create Work Order button", async () => {
   const html = await getHtml();
   assert.doesNotMatch(html, /roCue|ro-cue|Simulated Repair Order view/);
-  assert.match(html, /#queueList:empty\{min-height:640px\}/, "queue space is held until it renders");
   assert.match(html, /<button type="button" class="ro-create" id="createWorkOrder" aria-describedby="createWorkOrderNote">Create Work Order<\/button><span class="ro-create-note" id="createWorkOrderNote">A work order is never created automatically\.<\/span>/);
 });
 
@@ -160,6 +166,17 @@ async function openPage(path: string, width = 1280, height = 900): Promise<Page>
   return page;
 }
 
+test("nothing is hidden while waiting for the page script", async () => {
+  const html = await getHtml();
+  const css = html.match(/<style>([\s\S]*?)<\/style>/)![1];
+  assert.match(css, /#queueList:empty\{min-height:640px\}/, "queue space is held until it renders");
+  assert.doesNotMatch(css, /visibility:\s*hidden/);
+  assert.doesNotMatch(css, /:empty[^}]*\{[^}]*(display:\s*none|opacity:\s*0)/);
+  assert.match(html, /<section id="queuePanel" class="queue-panel" aria-label="Service queue">/);
+  assert.match(html, /<main>/);
+  assert.match(html, /id="queueSummary">\d+ open · /);
+});
+
 const KEYS: Record<string, [number, string]> = { Enter: [13, "\r"], " ": [32, " "], Escape: [27, ""], Tab: [9, ""] };
 async function press(page: Page, key: string) {
   const [code, text] = KEYS[key];
@@ -211,5 +228,30 @@ test("browser: on phones the button is 44px tall and the open panel fits below t
       assert.ok(r.h >= 44);
       assert.ok(r.l >= 0 && r.r <= r.vw && r.t >= 60 && r.b <= r.vh && r.sw <= r.vw, JSON.stringify(r));
     } finally { await page.close(); }
+  }
+});
+
+test("browser: the served queue summary matches what the script renders", async (t) => {
+  if (!cdp) return t.skip("Chrome not available");
+  const served = (await getHtml()).match(/id="queueSummary">([^<]*)</)![1];
+  const page = await openPage("/");
+  try { assert.equal(await page.eval("document.getElementById('queueSummary').textContent"), served); } finally { await page.close(); }
+});
+
+test("browser: with scripts blocked the queue panel and form stay visible", async (t) => {
+  if (!cdp) return t.skip("Chrome not available");
+  for (const width of [390, 1440]) {
+    const { targetId } = await cdp!.send("Target.createTarget", { url: "about:blank" });
+    try {
+      const { sessionId } = await cdp!.send("Target.attachToTarget", { targetId, flatten: true });
+      await cdp!.send("Emulation.setScriptExecutionDisabled", { value: true }, sessionId);
+      await cdp!.send("Emulation.setDeviceMetricsOverride", { width, height: 900, deviceScaleFactor: 1, mobile: width < 600 }, sessionId);
+      await cdp!.send("Page.navigate", { url: base + "/" }, sessionId);
+      const seen = await waitFor(async () => {
+        const r = await cdp!.send("Runtime.evaluate", { returnByValue: true, expression: "document.readyState === 'complete' && !!document.getElementById('run') && { rows: document.getElementById('queueList').children.length, list: document.getElementById('queueList').offsetHeight, shown: ['queuePanel','queueTitle','queueSummary','queueStatusFilter','queueNote','text','run'].filter(id => document.getElementById(id).checkVisibility({ checkOpacity: true, checkVisibilityCSS: true }) && document.getElementById(id).offsetHeight > 0).length }" }, sessionId);
+        return r.result.value;
+      });
+      assert.deepEqual(seen, { rows: 0, list: 640, shown: 7 });
+    } finally { await cdp!.send("Target.closeTarget", { targetId }); }
   }
 });
