@@ -66,4 +66,11 @@ button.primary:not(:disabled):hover{filter:brightness(1.08)}
 /* Compact desktop queue rows, about 56px each. */
 @media(min-width:901px){.queue-row{min-height:56px;padding:3px 12px}.queue-open{min-height:24px}.queue-sub{margin-top:0}.queue-sub a,.queue-sub a.crm-link{min-height:24px;padding:0 6px}}
 @media print{:root{--bg:#fff;--card:#fff;--card2:#fff;--field:#fff;--selected:#fff;--line:#bbb;--line-strong:#888;--field-line:#888;--control-line:#888;--text:#000;--muted:#444;--accent:#1f4e79;--on-accent:#fff;--on-green:#fff;--low:#1b7a43;--blue-text:#1f4e79;--amber-text:#7a4b00;--green-text:#1f6f43;--red-text:#8c1d18;--purple-text:#5b3a9e;--gray-text:#444}html{color-scheme:light}body,header,.brand-lockup{background:#fff}header,.brand-lockup{position:static;backdrop-filter:none}.queue-list{max-height:none;overflow:visible}.suite-top,.header-links{display:none}.queue-row,.hist-row,.kpi,.card{break-inside:avoid}main>section.card{break-inside:auto}.pill,.chip.on,button.primary,button.ro-create,.new-badge{print-color-adjust:exact;-webkit-print-color-adjust:exact}}
+
+/* Desktop reference is Map: the brand block is pinned to the top of the header with fixed spacing,
+   so the controls beside it cannot push the subtitle or the emblem down. */
+@media(min-width:821px){header{padding-top:12px;padding-bottom:8px;align-items:start}.header-intro{align-self:start}}
+@media(min-width:1181px){header{padding-bottom:18px;grid-template-rows:auto auto 0}.header-links{grid-column:3;grid-row:1 / span 3;align-self:end}}
+/* Wider than Map's 1440px header container, Map centers its header content. Match that inset so the emblem stays put. */
+@media(min-width:1441px){header{padding-left:calc((100% - 1440px) / 2 + var(--gutter));padding-right:calc((100% - 1440px) / 2 + var(--gutter))}}
 `;
