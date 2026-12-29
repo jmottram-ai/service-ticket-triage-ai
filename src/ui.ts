@@ -1,6 +1,7 @@
 import { accountPayloadScript, parseAccountQuery, type AccountDeepLink } from "./account-context.ts";
 import { MAP_ACCOUNTS, buildSeedQueue, openBreakdownFor, queueSeedScript } from "./queue.ts";
 import { repairOrderClientScript } from "./repair-order.ts";
+import { RO_HISTORY_CSS, RO_HISTORY_JS, historyHtml, historyScript } from "./ro-history.ts";
 import { WHATS_NEW_CSS, WHATS_NEW_JS, whatsNewHtml } from "./whats-new.ts";
 
 /** Single-page static UI, served by the Worker at "/". No build step, no external assets. */
@@ -191,7 +192,7 @@ html{scroll-padding-top:calc(var(--site-header-h,0px) + 12px)}
 @media(max-width:760px){header{position:relative;padding-top:68px}.brand-lockup{position:fixed;top:0;left:0;right:0;height:60px;z-index:40;display:flex;align-items:center;padding:6px 72px 6px 16px;box-sizing:border-box;background:var(--brand);box-shadow:0 2px 10px rgba(15,35,60,.22)}.brand-lockup h1{font-size:16px;line-height:1.2;min-width:0}.header-links .home-link.site-emblem-link{position:fixed;top:6px;right:12px;z-index:41}html{scroll-padding-top:72px}}
 @media(min-width:761px){header{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start}.brand-lockup{grid-column:1;grid-row:1}.header-intro{grid-column:1;grid-row:2}.header-links{grid-column:2;grid-row:1 / span 2;align-self:center}}
 @media(max-width:760px){body:has(.site-emblem-fallback) .brand-lockup{padding-right:146px}body:has(.site-emblem-fallback) .brand-lockup h1{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}}
-/*__WHATS_NEW_CSS__*/
+/*__WHATS_NEW_CSS__*//*__HISTORY_CSS__*/
 </style>
 </head>
 <body>
@@ -244,6 +245,7 @@ html{scroll-padding-top:calc(var(--site-header-h,0px) + 12px)}
   <ul class="queue-list" id="queueList"></ul>
   <div class="muted" id="queueNote" style="margin-top:8px;font-size:12.5px">Saved in this browser only (synthetic demo data). A work order is created only when you click Create Work Order.</div>
 </section>
+<!--__HISTORY_HTML__-->
 <main>
   <section class="card">
     <h2>1 · Input</h2>
@@ -341,6 +343,7 @@ html{scroll-padding-top:calc(var(--site-header-h,0px) + 12px)}
 <footer>Portfolio demo by Jason Mottram. All tickets, companies, equipment, and part numbers are synthetic. Triage output is a suggestion for a human coordinator to review.</footer>
 <script type="application/json" id="account-deep-link">null</script>
 <script type="application/json" id="queue-seed">null</script>
+<!--__HISTORY_DATA__-->
 <script>
 /*__WHATS_NEW_JS__*/
 (function(){
@@ -885,6 +888,7 @@ html{scroll-padding-top:calc(var(--site-header-h,0px) + 12px)}
     if (it && roSession.repairOrder && it.status === 'Converted to WO') updateQueueItem(it.id, { workOrder: roSession.repairOrder });
     renderQueue();
   });
+/*__HISTORY_JS__*/
 })();
 </script>
 <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "53a13737f1c449678388060961bcebe1"}'></script><!-- End Cloudflare Web Analytics -->
@@ -906,9 +910,34 @@ UI_HTML = UI_HTML.replace(QUEUE_SEED_PLACEHOLDER, () => queueSeedScript());
 }
 const ACCOUNT_PAYLOAD_PLACEHOLDER = '<script type="application/json" id="account-deep-link">null</script>';
 
+UI_HTML = UI_HTML.replace("/*__HISTORY_CSS__*/", () => RO_HISTORY_CSS).replace("/*__HISTORY_JS__*/", () => RO_HISTORY_JS);
+const UI_TEMPLATE = UI_HTML;
+const withHistory = (html: string, accountId: string | null) =>
+  html.replace("<!--__HISTORY_HTML__-->", () => historyHtml(accountId)).replace("<!--__HISTORY_DATA__-->", () => historyScript(accountId));
+UI_HTML = withHistory(UI_TEMPLATE, null);
+
+const SEED_ITEMS = buildSeedQueue();
+const escHtml = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+function countLabel(b: { open: number; tickets: number; workOrders: number }): string {
+  return b.open + " open · " + b.tickets + (b.tickets === 1 ? " ticket" : " tickets") + " · " + b.workOrders + (b.workOrders === 1 ? " work order" : " work orders");
+}
+
+/** Serves the account banner and queue heading already filled in, so nothing moves when the script runs. */
+function prerenderAccount(html: string, p: AccountDeepLink): string {
+  const known = MAP_ACCOUNTS.some((a) => a.id === p.accountId);
+  const b = known ? openBreakdownFor(SEED_ITEMS, p.accountId) : { open: p.tickets.length, tickets: p.tickets.length, workOrders: 0 };
+  const name = escHtml(p.accountName || "");
+  return html
+    .replace('<div id="accountBanner" class="account-banner" hidden>', '<div id="accountBanner" class="account-banner">')
+    .replace('<div class="name" id="accountBannerName"></div>', () => '<div class="name" id="accountBannerName">' + name + "</div>")
+    .replace('<div class="muted" id="accountBannerMeta"></div>', () => '<div class="muted" id="accountBannerMeta">' + countLabel(b) + "</div>")
+    .replace('<h2 id="queueTitle">Service queue · tickets &amp; work orders</h2>', () => '<h2 id="queueTitle">Service queue · ' + name + "</h2>")
+    .replace(/<div class="muted" id="queueSummary">[^<]*<\/div>/, () => '<div class="muted" id="queueSummary">' + countLabel(b) + " for this account · showing " + b.open + "</div>");
+}
+
 /** Serves the default UI, or injects a sanitized account deep-link payload when ?account= is present. */
 export function renderUiHtml(params: URLSearchParams = new URLSearchParams()): string {
   const payload: AccountDeepLink | null = parseAccountQuery(params);
   if (!payload) return UI_HTML;
-  return UI_HTML.replace(ACCOUNT_PAYLOAD_PLACEHOLDER, accountPayloadScript(payload));
+  return prerenderAccount(withHistory(UI_TEMPLATE, payload.accountId), payload).replace(ACCOUNT_PAYLOAD_PLACEHOLDER, () => accountPayloadScript(payload));
 }

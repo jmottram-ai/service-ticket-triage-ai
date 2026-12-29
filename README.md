@@ -60,6 +60,15 @@ The repair order is never created by loading a sample, typing or pasting a ticke
 
 Automated tests in `tests/repair-order.test.ts` cover the lifecycle and drive the real page in headless Chrome to prove that (a) no repair order exists after a ticket loads or is triaged, including through a `?account=` deep link, and (b) a repair order is created only after the **Create Work Order** click. If Chrome is not installed, the browser tests are skipped and the lifecycle tests still run.
 
+## Repair order history
+
+Below the service queue, each of the 26 map customers has three or four past repair orders. Every entry shows the RO number, completion date, unit, the 3 Cs (Complaint, Cause, Correction), a warranty flag and the status **Completed**. **View repair order** opens it in the same repair order detail used for open work, read-only.
+
+- History is synthetic and derived only from the account id, so it is identical on every load. Dates fall before the demo's fixed "today" (December 28, 2026).
+- Lines show quantities only. There are no prices, rates, costs or totals.
+- History is a separate dataset (`src/ro-history.ts`). It is never added to the queue, saved in the browser, or counted in open totals or status filters.
+- With no customer selected, a **Customer** menu in the history section chooses whose history is shown. It starts on the first customer alphabetically. An unknown `?account=` id shows no history.
+
 ## Architecture
 
 ~~~mermaid
@@ -205,6 +214,7 @@ src/triage.ts             Types, synthetic catalog, demo rule engine, live LLM p
 src/account-context.ts    Query parsing, sanitization, and deterministic account tickets
 src/ui.ts                 Single-page UI (no build step, no external assets)
 src/repair-order.ts        Simulated Repair Order lifecycle and content (shared by UI and tests)
+src/ro-history.ts         Per-customer read-only repair order history
 data/sample-tickets.json  5 synthetic service tickets
 tests/triage.test.ts      Unit + HTTP handler tests (provider calls mocked)
 tests/account-context.test.ts  Account deep-link parsing, XSS, and default-view tests
