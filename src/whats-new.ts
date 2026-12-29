@@ -21,7 +21,7 @@ const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replac
 
 export const WHATS_NEW_CSS = `/* whats-new */
 .whats-new{position:relative;flex:none}
-.whats-new-btn{display:inline-flex;align-items:center;gap:6px;min-height:44px;margin:0;padding:0 8px;border:0;border-radius:8px;background:none;color:inherit;font:inherit;font-size:13px;font-weight:500;white-space:nowrap;text-decoration:underline;text-decoration-color:rgba(255,255,255,.55);text-underline-offset:4px;cursor:pointer}
+.whats-new-btn{display:inline-flex;align-items:center;gap:6px;min-height:28px;margin:0;padding:0 6px;border:0;border-radius:8px;background:none;color:inherit;font:inherit;font-size:12.5px;font-weight:500;white-space:nowrap;text-decoration:underline;text-decoration-color:rgba(255,255,255,.55);text-underline-offset:4px;cursor:pointer}
 .whats-new-btn::after{content:"";width:6px;height:6px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:translateY(-2px) rotate(45deg)}
 .whats-new-btn[aria-expanded="true"]::after{transform:translateY(2px) rotate(-135deg)}
 .whats-new-btn:hover,.whats-new-btn[aria-expanded="true"]{background:rgba(255,255,255,.12)}
@@ -33,7 +33,8 @@ export const WHATS_NEW_CSS = `/* whats-new */
 .whats-new-list li{margin:0 0 8px}
 .whats-new-history{display:inline-flex;align-items:center;min-height:44px;color:#1f4e79;font-weight:600;text-decoration:underline;text-underline-offset:3px}
 .whats-new-history:focus-visible{outline:2px solid #1f4e79;outline-offset:2px}
-@media(max-width:760px){.whats-new{position:static;margin-left:-8px}.whats-new-panel{left:12px;right:12px;top:var(--whats-new-top,100%);width:auto;max-width:none}}
+@media(min-width:821px) and (max-width:1180px){.whats-new-panel{left:0;right:auto}}
+@media(max-width:820px){.whats-new{position:static}.whats-new-btn{min-height:44px;font-size:13px}.whats-new-panel{left:12px;right:12px;top:var(--whats-new-top,100%);width:auto;max-width:none}}
 `;
 
 export function whatsNewHtml(data = WHATS_NEW): string {

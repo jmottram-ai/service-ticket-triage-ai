@@ -1,3 +1,6 @@
+import { APP_NAME, APP_PLAIN_NAME, APP_SHORT_NAME } from "./brand.ts";
+import { SUMMARY_TILES_JS, summaryCounts, summaryTilesHtml } from "./summary-tiles.ts";
+import { THEME_CSS } from "./theme.ts";
 import { accountPayloadScript, parseAccountQuery, type AccountDeepLink } from "./account-context.ts";
 import { EARLY_QUEUE_JS, prerenderRows } from "./queue-prerender.ts";
 import { MAP_ACCOUNTS, buildSeedQueue, openBreakdownFor, queueSeedScript } from "./queue.ts";
@@ -15,24 +18,24 @@ export let UI_HTML = String.raw`<!doctype html>
   <meta name="msvalidate.01" content="C23210A28C02E70D3AB0B0CD5ED18F17" />
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Service Ticket Triage AI | Jason Mottram</title>
-<meta name="description" content="Service ticket triage AI: paste a messy breakdown email, service request, or parts quote and get priority, probable parts, next step, and a draft reply." />
+<title>__APP_SHORT__ | Jason Mottram</title>
+<meta name="description" content="__APP_PLAIN__: paste a messy breakdown email, service request, or parts quote and get priority, probable parts, next step, and a draft reply." />
 <link rel="canonical" href="https://triage.jmottram-ai.com/" />
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%231f4e79'/%3E%3Crect x='3' y='3' width='58' height='58' rx='10' fill='none' stroke='%2338bdf8' stroke-width='3'/%3E%3Ctext x='32' y='42' font-family='Arial,sans-serif' font-size='26' font-weight='700' fill='%23ffffff' text-anchor='middle'%3EJM%3C/text%3E%3C/svg%3E" />
 <!-- Open Graph / LinkedIn link preview -->
 <meta property="og:type" content="website" />
 <meta property="og:site_name" content="Jason Mottram · Applied AI Portfolio" />
 <meta property="og:url" content="https://triage.jmottram-ai.com/" />
-<meta property="og:title" content="Service Ticket Triage AI | Jason Mottram" />
-<meta property="og:description" content="Service ticket triage AI: paste a messy breakdown email, service request, or parts quote and get priority, probable parts, next step, and a draft reply." />
+<meta property="og:title" content="__APP_SHORT__ | Jason Mottram" />
+<meta property="og:description" content="__APP_PLAIN__: paste a messy breakdown email, service request, or parts quote and get priority, probable parts, next step, and a draft reply." />
 <meta property="og:image" content="https://triage.jmottram-ai.com/og-preview.png" />
 <meta property="og:image:type" content="image/png" />
 <meta property="og:image:width" content="1200" />
 <meta property="og:image:height" content="630" />
 <meta property="og:image:alt" content="Service ticket triage result with priority, probable parts, and a draft reply" />
 <meta name="twitter:card" content="summary_large_image" />
-<meta name="twitter:title" content="Service Ticket Triage AI | Jason Mottram" />
-<meta name="twitter:description" content="Service ticket triage AI: paste a messy breakdown email, service request, or parts quote and get priority, probable parts, next step, and a draft reply." />
+<meta name="twitter:title" content="__APP_SHORT__ | Jason Mottram" />
+<meta name="twitter:description" content="__APP_PLAIN__: paste a messy breakdown email, service request, or parts quote and get priority, probable parts, next step, and a draft reply." />
 <meta name="twitter:image" content="https://triage.jmottram-ai.com/og-preview.png" />
 <meta name="twitter:image:alt" content="Service ticket triage result with priority, probable parts, and a draft reply" />
 <meta name="author" content="Jason Mottram" />
@@ -40,26 +43,19 @@ export let UI_HTML = String.raw`<!doctype html>
 {
   "@context": "https://schema.org",
   "@type": "SoftwareApplication",
-  "name": "Service Ticket & Quote Triage AI",
+  "name": "__APP_JSON__",
   "url": "https://triage.jmottram-ai.com/",
   "applicationCategory": "BusinessApplication",
   "operatingSystem": "Web",
-  "description": "Service ticket triage AI that turns a messy breakdown email, service request, or parts quote into priority, category, probable parts, a next step, and a draft reply. Synthetic data.",
+  "description": "__APP_PLAIN__ that turns a messy breakdown email, service request, or parts quote into priority, category, probable parts, a next step, and a draft reply. Synthetic data.",
   "author": { "@type": "Person", "@id": "https://jmottram-ai.com/#jason", "name": "Jason Mottram", "url": "https://jmottram-ai.com/" },
   "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
 }
 </script>
 <style>
-:root{--bg:#f4f6f8;--card:#fff;--ink:#17202a;--muted:#5d6b7a;--line:#dde3ea;--brand:#1f4e79;--brand2:#2e75b6;--p1:#b3261e;--p2:#c2640a;--p3:#1f6f43;--p4:#4b5b6b}
+/*__THEME_ROOT__*/
 *{box-sizing:border-box}
 body{margin:0;font:15px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--ink)}
-header{background:var(--brand);color:#fff;padding:18px 24px;display:flex;align-items:flex-start;justify-content:space-between;gap:12px 16px;flex-wrap:wrap}
-.header-links{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.home-link,.writeup-link{flex:none;display:inline-flex;align-items:center;min-height:44px;padding:8px 14px;border-radius:999px;border:1px solid rgba(255,255,255,.5);color:#fff;text-decoration:none;font-size:12.5px;font-weight:600;white-space:nowrap}
-.writeup-link:hover,.writeup-link:focus-visible{background:rgba(255,255,255,.14)}
-.home-link:hover,.home-link:focus-visible{background:rgba(255,255,255,.14)}
-header h1{margin:0;font-size:20px}
-header p{margin:4px 0 0;opacity:.85;font-size:14px}
 main{max-width:1200px;margin:0 auto;padding:20px;display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:20px}
 @media(max-width:900px){main{grid-template-columns:1fr}}
 .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px}
@@ -182,32 +178,17 @@ button.ro-create:hover,button.ro-create:focus-visible{background:#185a36}
 .queue-kind{font-size:12px;color:var(--muted);white-space:nowrap}
 .queue-row .small{padding:3px 8px}
 @media(max-width:640px){.queue-row{grid-template-columns:1fr}.queue-side{justify-content:flex-start}}
-.header-links{align-items:center}
-.home-link.site-emblem-link{flex:none;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;width:48px;height:48px;min-width:48px;min-height:48px;padding:3px;border-radius:50%;border:1.5px solid rgba(255,255,255,.8);background:radial-gradient(circle at 50% 35%,rgba(255,255,255,.26),rgba(255,255,255,.08));box-shadow:0 0 0 3px rgba(255,255,255,.14),0 2px 8px rgba(0,0,0,.25);color:#fff;text-decoration:none;white-space:normal;transition:border-color .15s ease,box-shadow .15s ease,background .15s ease,transform .15s ease}
-.home-link.site-emblem-link .site-emblem{display:block;width:40px;height:40px;object-fit:contain}
-.home-link.site-emblem-link:hover{background:radial-gradient(circle at 50% 35%,rgba(255,255,255,.42),rgba(255,255,255,.18));border-color:#fff;box-shadow:0 0 0 4px rgba(255,255,255,.32),0 4px 12px rgba(0,0,0,.3);transform:translateY(-1px)}
-.home-link.site-emblem-link:active{transform:translateY(0);box-shadow:0 0 0 2px rgba(255,255,255,.4)}
-.home-link.site-emblem-link:focus-visible{outline:3px solid #fff;outline-offset:3px;background:rgba(255,255,255,.22)}
-.home-link.site-emblem-link.site-emblem-fallback{width:auto;height:auto;max-width:124px;padding:6px 12px;border-radius:14px;font-size:12.5px;font-weight:700;line-height:1.2;text-align:center;color:#fff}
-.home-link.site-emblem-link .site-emblem-fallback-text{display:block}
-@media(prefers-reduced-motion:reduce){.home-link.site-emblem-link{transition:none}.home-link.site-emblem-link:hover{transform:none}}
-header{position:sticky;top:0;z-index:40;box-shadow:0 4px 14px rgba(15,35,60,.18)}
-html{scroll-padding-top:calc(var(--site-header-h,0px) + 12px)}
-@media(max-width:760px){header{position:relative;padding-top:68px}.brand-lockup{position:fixed;top:0;left:0;right:0;height:60px;z-index:40;display:flex;align-items:center;padding:6px 72px 6px 16px;box-sizing:border-box;background:var(--brand);box-shadow:0 2px 10px rgba(15,35,60,.22)}.brand-lockup h1{font-size:16px;line-height:1.2;min-width:0}.header-links .home-link.site-emblem-link{position:fixed;top:6px;right:12px;z-index:41}html{scroll-padding-top:72px}}
-@media(min-width:761px){header{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start}.brand-lockup{grid-column:1;grid-row:1}.header-intro{grid-column:1;grid-row:2}.header-links{grid-column:2;grid-row:1 / span 2;align-self:center}}
-@media(max-width:760px){body:has(.site-emblem-fallback) .brand-lockup{padding-right:146px}body:has(.site-emblem-fallback) .brand-lockup h1{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}}
-/*__WHATS_NEW_CSS__*//*__SUITE_CSS__*//*__HISTORY_CSS__*//*__CRM_CSS__*//*__FILTER_CSS__*/
+/*__WHATS_NEW_CSS__*//*__SUITE_CSS__*//*__HISTORY_CSS__*//*__CRM_CSS__*//*__FILTER_CSS__*//*__THEME_CSS__*/
 </style>
 </head>
 <body>
 <!--__SUITE_HTML__-->
 <header>
-  <div class="brand-lockup"><h1>Service Ticket &amp; Quote Triage AI</h1></div>
-  <div class="header-intro">
-    <p>Paste a messy service email, breakdown report, or parts quote request. Get priority, category, probable parts, next action, and a draft reply.</p>
-  </div>
-  <div class="header-links"><!--__WHATS_NEW_HTML__--><a class="writeup-link" href="https://jmottram-ai.com/tools/service-ticket-triage/">How this works</a><a class="home-link site-emblem-link" href="https://jmottram-ai.com"><img class="site-emblem" src="https://jmottram-ai.com/brand/site-emblem-dark.svg" alt="Back to jmottram-ai.com home" width="40" height="40" decoding="async"></a></div>
+  <div class="brand-lockup"><a class="home-link site-emblem-link" href="https://jmottram-ai.com" title="Back to jmottram-ai.com home"><img class="site-emblem" src="https://jmottram-ai.com/brand/site-emblem-dark.svg" alt="Back to jmottram-ai.com home" width="40" height="40" decoding="async"></a><h1>__APP_NAME__</h1></div>
+  <p class="header-intro">Ticket intake · Customer filter · Work orders with the 3 Cs · 100% synthetic data</p>
+  <div class="header-links"><!--__WHATS_NEW_HTML__--><a class="writeup-link badge" href="https://jmottram-ai.com/tools/service-ticket-triage/">How this works</a><span class="badge badge-demo">Demo Mode · $0</span><a class="badge" href="https://github.com/jmottram-ai/service-ticket-triage-ai" target="_blank" rel="noopener">GitHub</a></div>
 </header>
+<!--__TILES_HTML__-->
 <div id="accountBanner" class="account-banner" hidden>
   <div>
     <div class="kicker">Account context</div>
@@ -254,6 +235,7 @@ html{scroll-padding-top:calc(var(--site-header-h,0px) + 12px)}
 <main>
   <section class="card">
     <h2>1 · Input</h2>
+    <p class="input-intro">Paste a messy service email, breakdown report, or parts quote request. Get priority, category, probable parts, next action, and a draft reply.</p>
     <div class="modes" role="radiogroup" aria-label="Mode">
       <label id="lblDemo" class="on"><input type="radio" name="mode" value="demo" checked>Demo Mode · $0 · no key</label>
       <label id="lblLive"><input type="radio" name="mode" value="live">Live AI · Bring Your Own Key</label>
@@ -898,6 +880,7 @@ html{scroll-padding-top:calc(var(--site-header-h,0px) + 12px)}
 /*__HISTORY_JS__*/
 /*__CRM_JS__*/
 /*__FILTER_JS__*/
+/*__TILES_JS__*/
 })();
 </script>
 <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "53a13737f1c449678388060961bcebe1"}'></script><!-- End Cloudflare Web Analytics -->
@@ -922,10 +905,16 @@ const ACCOUNT_PAYLOAD_PLACEHOLDER = '<script type="application/json" id="account
 UI_HTML = UI_HTML.replace("/*__HISTORY_CSS__*/", () => RO_HISTORY_CSS).replace("/*__HISTORY_JS__*/", () => RO_HISTORY_JS);
 UI_HTML = UI_HTML.replace("/*__CRM_CSS__*/", () => CRM_LINK_CSS).replace("/*__CRM_JS__*/", () => CRM_LINK_JS);
 // On phones the fixed 60px emblem bar sits above the suite bar, which then scrolls away under it.
-const SUITE_HOST_CSS = "@media(max-width:760px){body{padding-top:60px}header{padding-top:10px}}\n";
+const SUITE_HOST_CSS = ".suite-bar{border-bottom:1px solid rgba(124,192,255,.18)}\n";
 UI_HTML = UI_HTML.replace("/*__SUITE_CSS__*/", () => SUITE_BAR_CSS + SUITE_HOST_CSS).replace("/*__SUITE_JS__*/", () => SUITE_BAR_JS);
 const withSuite = (html: string, top: string) => html.replace("<!--__SUITE_HTML__-->", () => top.replace('id="suiteTop"', 'id="suiteTop" data-server'));
 UI_HTML = UI_HTML.replace("/*__FILTER_CSS__*/", () => CUSTOMER_FILTER_CSS).replace("/*__FILTER_JS__*/", () => CUSTOMER_FILTER_JS).replace("<!--__HISTORY_DATA__-->", () => historyScript());
+const attr = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");
+UI_HTML = UI_HTML.replace(/__APP_NAME__/g, () => attr(APP_NAME)).replace(/__APP_SHORT__/g, () => attr(APP_SHORT_NAME))
+  .replace(/__APP_PLAIN__/g, () => attr(APP_PLAIN_NAME)).replace('"__APP_JSON__"', () => JSON.stringify(APP_NAME).replace(/</g, "\\u003c"));
+// Tokens go first so the base styles can use them; everything else in the theme goes last.
+const rootEnd = THEME_CSS.indexOf("html{");
+UI_HTML = UI_HTML.replace("/*__THEME_ROOT__*/", () => THEME_CSS.slice(0, rootEnd)).replace("/*__THEME_CSS__*/", () => THEME_CSS.slice(rootEnd)).replace("/*__TILES_JS__*/", () => SUMMARY_TILES_JS);
 const UI_TEMPLATE = UI_HTML;
 const SEED_ITEMS = buildSeedQueue();
 const withHistory = (html: string, p: AccountDeepLink | null) => {
@@ -933,6 +922,7 @@ const withHistory = (html: string, p: AccountDeepLink | null) => {
   const countFor = (id: string) => (p && !MAP_ACCOUNTS.some((a) => a.id === id) ? { open: p.tickets.length } : openBreakdownFor(SEED_ITEMS, id));
   return html.replace("<!--__HISTORY_HTML__-->", () => withHistoryCrmLinks(historyHtml(accountId), accountId))
     .replace("<!--__FILTER_HTML__-->", () => customerFilterHtml(p, countFor))
+    .replace("<!--__TILES_HTML__-->", () => summaryTilesHtml(p && !MAP_ACCOUNTS.some((a) => a.id === p.accountId) ? [p.tickets.length, 0, 0, 0] : summaryCounts(SEED_ITEMS, accountId)))
     .replace("<!--__CRM_CONTEXT__-->", () => crmContextHtml(accountId));
 };
 UI_HTML = withSuite(withHistory(UI_TEMPLATE, null), suiteTopHtml("triage"));

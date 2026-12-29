@@ -342,7 +342,7 @@ test("browser: no script errors and preserved back link, analytics beacon", asyn
     assert.equal(backLink.target, null);
     assert.equal(backLink.name, "Back to jmottram-ai.com home");
     assert.equal(backLink.aria, null);
-    assert.equal(backLink.title, null);
+    assert.equal(backLink.title, "Back to jmottram-ai.com home");
     assert.equal(info.beacon, true);
     assert.deepEqual(cdp.errors, []);
   } finally { await page.close(); }
