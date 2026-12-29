@@ -88,6 +88,7 @@ export const SUITE_BAR_JS = String.raw`(function(){
   document.getElementById('suiteDismiss').addEventListener('click', function(){
     bar.remove();
     Array.prototype.forEach.call(document.querySelectorAll('[data-suite-restore]'), function(el){ el.hidden = false; el.removeAttribute('data-suite-restore'); });
+    params = new URLSearchParams(location.search);
     params.delete('from');
     var q = params.toString();
     try { history.replaceState(history.state, '', location.pathname + (q ? '?' + q : '') + location.hash); } catch (e) {}

@@ -217,7 +217,6 @@ html{scroll-padding-top:calc(var(--site-header-h,0px) + 12px)}
   <div class="account-banner-actions">
     <a id="backToMap" href="https://map.jmottram-ai.com/">← Back to Territory Map</a>
     <a id="viewAccountOnMap" href="https://map.jmottram-ai.com/">View account on map</a>
-    <button type="button" id="clearAccountFilter">Clear account filter</button>
   </div>
 </div>
 <section id="queuePanel" class="queue-panel" aria-label="Service queue">

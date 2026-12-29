@@ -61,6 +61,12 @@ export const CUSTOMER_FILTER_JS = String.raw`(function(){
       var p = document.createElement('p');
       p.textContent = status.value === 'open' ? nameOf(queueAccountId) + ' has no open tickets or work orders.' : 'Nothing for ' + nameOf(queueAccountId) + ' matches "' + label + '".';
       var box = document.createElement('div');
+      var past = 0;
+      if (status.value === 'wo:' + WO_CLOSED_STATUS && known(queueAccountId) && $('ro-history-data')) { try { past = (JSON.parse($('ro-history-data').textContent)[queueAccountId] || []).length; } catch (e) {} }
+      if (past) {
+        p.textContent = 'No work orders for ' + nameOf(queueAccountId) + ' have been completed in this queue. Their ' + past + ' past repair order' + (past === 1 ? ' is' : 's are') + ' in the history below.';
+        add('See past repair orders', function(){ var f = document.querySelector('#historyList .hist-open'); if (f) { $('roHistory').scrollIntoView({ block: 'start' }); f.focus({ preventScroll: true }); } });
+      }
       function add(text, fn){ var b = document.createElement('button'); b.type = 'button'; b.className = 'queue-clear'; b.textContent = text; b.addEventListener('click', fn); box.appendChild(b); }
       if (status.value !== 'all') add('Show all statuses', function(){ status.value = 'all'; renderQueue(); status.focus(); });
       add('Show all customers', function(){ choose(null); sel.focus(); });
@@ -117,7 +123,6 @@ export const CUSTOMER_FILTER_JS = String.raw`(function(){
   renderQueue = function(){ draw(); sync(); };
   sel.addEventListener('change', function(){ choose(sel.value || null); });
   clearBtn.addEventListener('click', function(){ choose(null); sel.focus(); });
-  $('clearAccountFilter').addEventListener('click', function(){ choose(null); sel.focus(); });
   var jump = $('historyChoose');
   if (jump) jump.addEventListener('click', function(){ sel.scrollIntoView({ block: 'center' }); sel.focus({ preventScroll: true }); });
   sync();

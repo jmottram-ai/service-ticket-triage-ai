@@ -83,7 +83,7 @@ Both bars scroll away with the page. The styles, markup and script live in `src/
 
 ## Customer filter
 
-The **Customer** filter beside the status filter narrows the queue to one of the 26 customers. Customers are listed alphabetically with their open count, and the filter combines with the status filter. **Clear customer** returns to **All customers**.
+The **Customer** filter beside the status filter narrows the queue to one of the 26 customers. Customers are listed alphabetically with their open count, and the filter combines with the status filter. **Clear customer** beside the filter returns to **All customers**. It is the only clear control.
 
 The filter and `?account=` share one state. Arriving from the map selects that customer, and changing the filter updates the address without reloading or adding Back-button steps. The summary, repair order history, CRM links and **← Back to Territory Map** follow the selection, and new tickets are filed under it. If nothing matches, the queue says so and offers buttons to widen the view. An unknown but valid account id keeps its existing scoped view and can be cleared; a malformed one falls back to all customers.
 
@@ -156,7 +156,7 @@ https://triage.jmottram-ai.com/?account=heartland-earthworks&accountName=Heartla
 | `accountName` | No | Ignored for the 26 known accounts, which always use their full name. For other ids it is the display name. If omitted, the slug is humanized (`heartland-earthworks` → `Heartland Earthworks`) |
 | `openTickets` | No | Open-ticket count shown in the banner. If omitted, the count is derived from the generated tickets |
 
-When `?account=` is present, the UI shows an account context banner with a link back to [Territory Coverage Map AI](https://map.jmottram-ai.com), a **Clear account filter** button, and a deterministic set of synthetic open tickets for that account. The first ticket is pre-loaded so Demo Mode or BYOK Live AI can triage it immediately. Query values are sanitized before display. Without `?account=`, the default five-sample workspace is unchanged.
+When `?account=` is present, the UI shows an account context banner with a link back to [Territory Coverage Map AI](https://map.jmottram-ai.com), and a deterministic set of synthetic open tickets for that account. The first ticket is pre-loaded so Demo Mode or BYOK Live AI can triage it immediately. Query values are sanitized before display. Without `?account=`, the default five-sample workspace is unchanged.
 
 Errors return `{ "error": { "code": "...", "message": "..." } }` with an appropriate status (400 invalid input, 401 missing/rejected key, 413 text over 8,000 characters, 429 provider rate limit, 502 provider or output problem).
 

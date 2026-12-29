@@ -88,7 +88,7 @@ test("browser: an unknown account stays scoped and can be cleared", async (t) =>
   const page = await openPage("/?account=unknown-co");
   try {
     assert.equal((await page.eval(STATE)).sel, "unknown-co");
-    await page.eval("document.getElementById('clearAccountFilter').click()");
+    await page.eval("document.getElementById('queueCustomerClear').click()");
     assert.equal((await page.eval(STATE)).sel, "");
     assert.deepEqual(pageErrors(), []);
   } finally { await page.close(); }
@@ -101,5 +101,31 @@ test("browser: served queue rows match the rows the script renders", async (t) =
   const page = await openPage("/?account=lone-star-pipeline");
   try {
     assert.deepEqual(await page.eval("[...document.querySelectorAll('#queueList li')].map((li) => li.textContent)"), served);
+  } finally { await page.close(); }
+});
+
+test("browser: Clear customer resets the address, headings, history and focus", async (t) => {
+  if (!hasBrowser()) return t.skip("Chrome not available");
+  const page = await openPage("/?account=lone-star-pipeline&accountName=X&openTickets=12");
+  try {
+    await page.eval(set("queueStatusFilter", "wo:Completed"));
+    assert.match(await page.eval("document.querySelector('.queue-empty').textContent"), /past repair orders are in the history below/);
+    assert.match((await page.eval(STATE)).summary, /^12 open .* showing 0$/);
+    const other = await page.eval("Array.from(document.getElementById('queueCustomerFilter').options).map((o) => o.value).filter((v) => v && v !== 'lone-star-pipeline')[0]");
+    await page.eval(set("queueCustomerFilter", other));
+    const [msg, n] = await page.eval("[document.querySelector('.queue-empty')?.textContent || '', document.querySelectorAll('#historyList .hist-row').length]");
+    assert.ok(n > 0 && msg.includes("Their " + n + " past"), msg);
+    await page.eval("document.getElementById('queueCustomerClear').click()");
+    const r = await page.eval("[location.search, document.getElementById('queueTitle').textContent, document.getElementById('historyTitle').textContent, document.getElementById('sampleLabel').textContent, document.getElementById('accountBanner').hidden, document.activeElement.id]");
+    assert.deepEqual(r, ["", "Service queue · tickets & work orders", "Repair order history", "Try a synthetic sample", true, "queueCustomerFilter"]);
+  } finally { await page.close(); }
+});
+
+test("browser: dismissing the handoff after clearing does not bring the customer back", async (t) => {
+  if (!hasBrowser()) return t.skip("Chrome not available");
+  const page = await openPage("/?account=lone-star-pipeline&from=map");
+  try {
+    await page.eval("document.getElementById('queueCustomerClear').click(); document.getElementById('suiteDismiss').click()");
+    assert.equal(await page.eval("location.search"), "");
   } finally { await page.close(); }
 });
