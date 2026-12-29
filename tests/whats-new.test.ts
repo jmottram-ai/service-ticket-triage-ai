@@ -11,6 +11,8 @@ import { WHATS_NEW, whatsNewHtml } from "../src/whats-new.ts";
 // Update these two constants together with WHATS_NEW in src/whats-new.ts.
 const EXPECTED_DATE = "Dec 30";
 const EXPECTED_NOTES = [
+  "Filter the queue by customer to see their open work and past repair orders with complaint, cause and correction.",
+  "Go from any of those customers' tickets or work orders straight to their CRM record.",
   "Turn any triaged ticket into a simulated repair order, with the complaint filled in and space for your technician's cause and correction.",
 ];
 
@@ -229,6 +231,15 @@ test("browser: on phones the button is 44px tall and the open panel fits below t
       assert.ok(r.l >= 0 && r.r <= r.vw && r.t >= 60 && r.b <= r.vh && r.sw <= r.vw, JSON.stringify(r));
     } finally { await page.close(); }
   }
+});
+
+test("browser: three notes fit at 320x640 even below the handoff banner", async (t) => {
+  if (!cdp) return t.skip("Chrome not available");
+  const page = await openPage("/?account=lone-star-pipeline&from=inventory", 320, 640);
+  try {
+    const r = await page.eval("(() => { document.getElementById('whatsNewBtn').click(); const p = document.getElementById('whatsNewPanel').getBoundingClientRect(); return p.top >= 60 && p.bottom <= innerHeight && p.left >= 0 && p.right <= innerWidth; })()");
+    assert.equal(r, true);
+  } finally { await page.close(); }
 });
 
 test("browser: the served queue summary matches what the script renders", async (t) => {

@@ -8,6 +8,8 @@ export const WHATS_NEW = {
   date: "Dec 30",
   // Add newer release notes above this one, three lines at most.
   notes: [
+    "Filter the queue by customer to see their open work and past repair orders with complaint, cause and correction.",
+    "Go from any of those customers' tickets or work orders straight to their CRM record.",
     "Turn any triaged ticket into a simulated repair order, with the complaint filled in and space for your technician's cause and correction.",
   ],
 };
@@ -60,6 +62,9 @@ export const WHATS_NEW_JS = `(function(){
     var clear = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0;
     var top = btn.getBoundingClientRect().top;
     if (top < clear && window.scrollY > 0 && getComputedStyle(root).position === 'static') window.scrollBy(0, top - clear);
+    // On short screens, scroll just enough to bring the whole panel into view.
+    var over = panel.getBoundingClientRect().bottom + 12 - window.innerHeight;
+    if (over > 0 && getComputedStyle(root).position === 'static') window.scrollBy(0, Math.max(0, Math.min(over, btn.getBoundingClientRect().top - clear)));
     var host = panel.offsetParent;
     if (host && host !== root) root.style.setProperty('--whats-new-top', (btn.getBoundingClientRect().bottom - host.getBoundingClientRect().top + 6) + 'px');
   }
