@@ -153,7 +153,7 @@ https://triage.jmottram-ai.com/?account=heartland-earthworks&accountName=Heartla
 | Parameter | Required | Purpose |
 |-----------|----------|---------|
 | `account` | Yes | Account slug from the map, e.g. `heartland-earthworks` |
-| `accountName` | No | Display name. If omitted, the slug is humanized (`heartland-earthworks` → `Heartland Earthworks`) |
+| `accountName` | No | Ignored for the 26 known accounts, which always use their full name. For other ids it is the display name. If omitted, the slug is humanized (`heartland-earthworks` → `Heartland Earthworks`) |
 | `openTickets` | No | Open-ticket count shown in the banner. If omitted, the count is derived from the generated tickets |
 
 When `?account=` is present, the UI shows an account context banner with a link back to [Territory Coverage Map AI](https://map.jmottram-ai.com), a **Clear account filter** button, and a deterministic set of synthetic open tickets for that account. The first ticket is pre-loaded so Demo Mode or BYOK Live AI can triage it immediately. Query values are sanitized before display. Without `?account=`, the default five-sample workspace is unchanged.

@@ -185,8 +185,9 @@ export function parseAccountQuery(params: URLSearchParams): AccountDeepLink | nu
   const accountId = sanitizeAccountId(params.get("account"));
   if (!accountId) return null;
   const providedName = sanitizeAccountName(params.get("accountName"));
-  const accountName = providedName ?? humanizeAccountSlug(accountId);
   const known = MAP_ACCOUNTS.find((a) => a.id === accountId);
+  // Known accounts always use the full name from the customer record.
+  const accountName = known ? known.name : (providedName ?? humanizeAccountSlug(accountId));
   // Known map accounts use the shared repository count, so the list always matches the map.
   const parsedCount = known ? known.openCount : parseOpenTickets(params.get("openTickets"));
   const tickets = generateAccountTickets(accountId, accountName, parsedCount);
