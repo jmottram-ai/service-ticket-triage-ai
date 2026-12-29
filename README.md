@@ -73,6 +73,14 @@ Below the service queue, each of the 26 map customers has three or four past rep
 
 Every ticket, work order and past repair order for one of the 26 known customers has an **Open CRM record** link to `https://map.jmottram-ai.com/?view=crm&account=<id>`. The link also appears above the ticket text for the item currently open. Samples, unassigned submissions and unknown account ids get no link.
 
+## Suite bar and handoff banner
+
+A slim bar above the header links the four demos: Field Sales, Territory Map, Triage and Inventory. The current demo is marked. Links out to the other demos add `from=triage`.
+
+Arriving with `?from=field-sales`, `?from=map` or `?from=inventory` shows a dismissible banner naming that demo, with a link back. Any other value is ignored and never written into the page. On an account page only one back link is shown: for `from=map` the existing **← Back to Territory Map** link is kept, and for `from=field-sales` the banner's link replaces it until the banner is dismissed.
+
+Both bars scroll away with the page. The styles, markup and script live in `src/suite-bar.ts`. To reuse them in another demo, copy the markup, `SUITE_BAR_CSS` and `SUITE_BAR_JS` and set that demo's id; without server rendering the script builds the banner itself.
+
 ## Architecture
 
 ~~~mermaid
@@ -220,6 +228,7 @@ src/ui.ts                 Single-page UI (no build step, no external assets)
 src/repair-order.ts        Simulated Repair Order lifecycle and content (shared by UI and tests)
 src/ro-history.ts         Per-customer read-only repair order history
 src/crm-link.ts           Links from tickets and repair orders to the customer's CRM record
+src/suite-bar.ts          Shared suite bar and ?from= handoff banner
 data/sample-tickets.json  5 synthetic service tickets
 tests/triage.test.ts      Unit + HTTP handler tests (provider calls mocked)
 tests/account-context.test.ts  Account deep-link parsing, XSS, and default-view tests

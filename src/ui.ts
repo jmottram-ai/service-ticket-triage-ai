@@ -3,6 +3,7 @@ import { MAP_ACCOUNTS, buildSeedQueue, openBreakdownFor, queueSeedScript } from 
 import { repairOrderClientScript } from "./repair-order.ts";
 import { CRM_LINK_CSS, CRM_LINK_JS, crmContextHtml, withHistoryCrmLinks } from "./crm-link.ts";
 import { DEFAULT_HISTORY_ACCOUNT, RO_HISTORY_CSS, RO_HISTORY_JS, historyHtml, historyScript } from "./ro-history.ts";
+import { SUITE_BAR_CSS, SUITE_BAR_JS, parseFrom, suiteTopHtml } from "./suite-bar.ts";
 import { WHATS_NEW_CSS, WHATS_NEW_JS, whatsNewHtml } from "./whats-new.ts";
 
 /** Single-page static UI, served by the Worker at "/". No build step, no external assets. */
@@ -193,10 +194,11 @@ html{scroll-padding-top:calc(var(--site-header-h,0px) + 12px)}
 @media(max-width:760px){header{position:relative;padding-top:68px}.brand-lockup{position:fixed;top:0;left:0;right:0;height:60px;z-index:40;display:flex;align-items:center;padding:6px 72px 6px 16px;box-sizing:border-box;background:var(--brand);box-shadow:0 2px 10px rgba(15,35,60,.22)}.brand-lockup h1{font-size:16px;line-height:1.2;min-width:0}.header-links .home-link.site-emblem-link{position:fixed;top:6px;right:12px;z-index:41}html{scroll-padding-top:72px}}
 @media(min-width:761px){header{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start}.brand-lockup{grid-column:1;grid-row:1}.header-intro{grid-column:1;grid-row:2}.header-links{grid-column:2;grid-row:1 / span 2;align-self:center}}
 @media(max-width:760px){body:has(.site-emblem-fallback) .brand-lockup{padding-right:146px}body:has(.site-emblem-fallback) .brand-lockup h1{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}}
-/*__WHATS_NEW_CSS__*//*__HISTORY_CSS__*//*__CRM_CSS__*/
+/*__WHATS_NEW_CSS__*//*__SUITE_CSS__*//*__HISTORY_CSS__*//*__CRM_CSS__*/
 </style>
 </head>
 <body>
+<!--__SUITE_HTML__-->
 <header>
   <div class="brand-lockup"><h1>Service Ticket &amp; Quote Triage AI</h1></div>
   <div class="header-intro">
@@ -348,6 +350,7 @@ html{scroll-padding-top:calc(var(--site-header-h,0px) + 12px)}
 <!--__HISTORY_DATA__-->
 <script>
 /*__WHATS_NEW_JS__*/
+/*__SUITE_JS__*/
 (function(){
   var header = document.querySelector('header');
   if (header) {
@@ -915,11 +918,15 @@ const ACCOUNT_PAYLOAD_PLACEHOLDER = '<script type="application/json" id="account
 
 UI_HTML = UI_HTML.replace("/*__HISTORY_CSS__*/", () => RO_HISTORY_CSS).replace("/*__HISTORY_JS__*/", () => RO_HISTORY_JS);
 UI_HTML = UI_HTML.replace("/*__CRM_CSS__*/", () => CRM_LINK_CSS).replace("/*__CRM_JS__*/", () => CRM_LINK_JS);
+// On phones the fixed 60px emblem bar sits above the suite bar, which then scrolls away under it.
+const SUITE_HOST_CSS = "@media(max-width:760px){body{padding-top:60px}header{padding-top:10px}}\n";
+UI_HTML = UI_HTML.replace("/*__SUITE_CSS__*/", () => SUITE_BAR_CSS + SUITE_HOST_CSS).replace("/*__SUITE_JS__*/", () => SUITE_BAR_JS);
+const withSuite = (html: string, top: string) => html.replace("<!--__SUITE_HTML__-->", () => top.replace('id="suiteTop"', 'id="suiteTop" data-server'));
 const UI_TEMPLATE = UI_HTML;
 const withHistory = (html: string, accountId: string | null) =>
   html.replace("<!--__HISTORY_HTML__-->", () => withHistoryCrmLinks(historyHtml(accountId), accountId ?? DEFAULT_HISTORY_ACCOUNT))
     .replace("<!--__CRM_CONTEXT__-->", () => crmContextHtml(accountId)).replace("<!--__HISTORY_DATA__-->", () => historyScript(accountId));
-UI_HTML = withHistory(UI_TEMPLATE, null);
+UI_HTML = withSuite(withHistory(UI_TEMPLATE, null), suiteTopHtml("triage"));
 
 const SEED_ITEMS = buildSeedQueue();
 const escHtml = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -943,6 +950,12 @@ function prerenderAccount(html: string, p: AccountDeepLink): string {
 /** Serves the default UI, or injects a sanitized account deep-link payload when ?account= is present. */
 export function renderUiHtml(params: URLSearchParams = new URLSearchParams()): string {
   const payload: AccountDeepLink | null = parseAccountQuery(params);
-  if (!payload) return UI_HTML;
-  return prerenderAccount(withHistory(UI_TEMPLATE, payload.accountId), payload).replace(ACCOUNT_PAYLOAD_PLACEHOLDER, () => accountPayloadScript(payload));
+  const from = parseFrom(params.get("from"), "triage");
+  if (!payload) return from ? withSuite(withHistory(UI_TEMPLATE, null), suiteTopHtml("triage", from)) : UI_HTML;
+  const known = MAP_ACCOUNTS.some((a) => a.id === payload.accountId) ? payload.accountId : null;
+  // Never two back links: the account banner keeps its own for the map, and yields it to Field Sales until dismissed.
+  let html = prerenderAccount(withHistory(UI_TEMPLATE, payload.accountId), payload);
+  html = withSuite(html, suiteTopHtml("triage", from, known, from?.id === "map"));
+  if (from?.id === "field-sales") html = html.replace('<a id="backToMap"', '<a hidden data-suite-restore id="backToMap"');
+  return html.replace(ACCOUNT_PAYLOAD_PLACEHOLDER, () => accountPayloadScript(payload));
 }
