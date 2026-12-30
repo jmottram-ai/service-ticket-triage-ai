@@ -10,24 +10,32 @@
 
 export interface SuiteApp { id: string; label: string; url: string; keepsAccount: boolean }
 
+// Set to true only after people.jmottram-ai.com passes its live check.
+export const PEOPLE_LIVE: boolean = false;
+const PEOPLE: SuiteApp = { id: "people", label: "People", url: "https://people.jmottram-ai.com/", keepsAccount: false };
+
 export const SUITE_APPS: SuiteApp[] = [
   { id: "field-sales", label: "Field Sales", url: "https://map.jmottram-ai.com/", keepsAccount: true },
   { id: "triage", label: "Service Coordinator", url: "https://triage.jmottram-ai.com/", keepsAccount: true },
   { id: "inventory", label: "Inventory", url: "https://inventory.jmottram-ai.com/", keepsAccount: false },
 ];
 
+export function visibleSuiteApps(peopleLive = PEOPLE_LIVE): SuiteApp[] {
+  return peopleLive ? [...SUITE_APPS, PEOPLE] : SUITE_APPS;
+}
+
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const withParam = (url: string, k: string, v: string) => url + (url.includes("?") ? "&" : "?") + k + "=" + encodeURIComponent(v);
 
 /** Only exact, known ids of another demo are accepted. "map" is an older name for Field Sales. */
-export function parseFrom(raw: string | null | undefined, current: string): SuiteApp | null {
+export function parseFrom(raw: string | null | undefined, current: string, peopleLive = PEOPLE_LIVE): SuiteApp | null {
   const id = raw === "map" ? "field-sales" : raw;
-  return SUITE_APPS.find((a) => a.id === id && a.id !== current) ?? null;
+  return visibleSuiteApps(peopleLive).find((a) => a.id === id && a.id !== current) ?? null;
 }
 
-export function suiteBarHtml(current: string): string {
+export function suiteBarHtml(current: string, peopleLive = PEOPLE_LIVE): string {
   return '<nav class="suite-bar" aria-label="Demo suite"><span class="suite-name">Demo suite</span><ul>' +
-    SUITE_APPS.map((a) => a.id === current
+    visibleSuiteApps(peopleLive).map((a) => a.id === current
       ? '<li><span class="suite-item suite-current" aria-current="page">' + a.label + "</span></li>"
       : '<li><a class="suite-item" href="' + esc(withParam(a.url, "from", current)) + '">' + a.label + "</a></li>").join("") +
     "</ul></nav>";
@@ -66,13 +74,13 @@ a.suite-item:hover{background:rgba(255,255,255,.1);color:#fff}
 @media(max-width:359px){.suite-item{padding:0 2px;font-size:11px}}
 `;
 
-export const SUITE_BAR_JS = String.raw`(function(){
+const SUITE_BAR_JS_TEMPLATE = String.raw`(function(){
   var top = document.getElementById('suiteTop');
   if (!top) return;
   var APPS = {
     'field-sales': ['Field Sales', 'https://map.jmottram-ai.com/'],
     'triage': ['Service Coordinator', 'https://triage.jmottram-ai.com/'],
-    'inventory': ['Inventory', 'https://inventory.jmottram-ai.com/']
+    'inventory': ['Inventory', 'https://inventory.jmottram-ai.com/']__PEOPLE_CLIENT__
   };
   var params = new URLSearchParams(location.search);
   var bar = document.getElementById('suiteHandoff');
@@ -98,3 +106,6 @@ export const SUITE_BAR_JS = String.raw`(function(){
   });
 })();
 `;
+
+export const SUITE_BAR_JS = SUITE_BAR_JS_TEMPLATE.replace("__PEOPLE_CLIENT__", () =>
+  PEOPLE_LIVE ? ", 'people': ['People', 'https://people.jmottram-ai.com/']" : "");
