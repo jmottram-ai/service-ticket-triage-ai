@@ -4,7 +4,7 @@ Service Coordinator is a service ticket triage demo for equipment parts and serv
 
 **Live demo:** [https://triage.jmottram-ai.com](https://triage.jmottram-ai.com)
 **Portfolio:** [https://jmottram-ai.com](https://jmottram-ai.com)
-**Write-up:** [How service ticket triage AI sorts a messy request](https://jmottram-ai.com/tools/service-ticket-triage/)
+**Write-up:** [How Service Coordinator sorts a request](https://jmottram-ai.com/tools/service-ticket-triage/)
 
 ![Service Coordinator result showing priority, probable parts, and a draft reply](docs/demo.gif)
 
@@ -45,7 +45,7 @@ After a ticket is triaged, the results column shows a **Simulated Repair Order**
 | Element | What it shows |
 |---------|---------------|
 | RO number | Deterministic synthetic number, e.g. `RO-286136` |
-| Account | The `?account=` account name when opened from Territory Coverage Map AI, otherwise the synthetic customer named in the ticket |
+| Account | The `?account=` account name when opened from Field Sales, otherwise the synthetic customer named in the ticket |
 | Equipment / unit | Equipment type, model, unit/serial, and hours from the triage result |
 | 3 Cs: Complaint | Filled in only when **Create Work Order** is clicked. A concise one-sentence summary of the customer's ticket notes, not a raw copy. Demo Mode uses a deterministic, zero-cost summarizer; Live AI (BYOK) may supply its summary, with the Demo Mode summarizer as the fallback |
 | 3 Cs: Cause | Starts blank; editable field for the technician (kept only for the browser session) |
@@ -75,7 +75,7 @@ Every ticket, work order and past repair order for one of the 26 known customers
 
 ## Suite bar and handoff banner
 
-A slim bar above the header links the three demos: Field Sales, Service Coordinator and Inventory. The current demo is marked. Links out to the other demos add `from=triage`.
+A slim bar above the header links the five demos: Field Sales, Service Coordinator, Inventory, Engagement and Marketing. The current demo is marked. Links out to the other demos add `from=triage`.
 
 Arriving with `?from=field-sales` or `?from=inventory` shows a dismissible banner naming that demo, with a link back. The older `?from=map` is also accepted and shown as Field Sales. Any other value is ignored and never written into the page. On an account page only one back link is shown: for Field Sales, the banner's link replaces **← Back to Field Sales** until the banner is dismissed.
 
@@ -144,7 +144,7 @@ Other routes: `GET /` (UI) · `GET /api/samples` (the 5 synthetic tickets) · `G
 
 ## Territory Coverage Map deep link
 
-Territory Coverage Map AI can open this workspace already scoped to one synthetic account:
+Field Sales can open this workspace already scoped to one synthetic account:
 
 ```
 https://triage.jmottram-ai.com/?account=heartland-earthworks&accountName=Heartland%20Earthworks&openTickets=9
@@ -156,7 +156,7 @@ https://triage.jmottram-ai.com/?account=heartland-earthworks&accountName=Heartla
 | `accountName` | No | Ignored for the 26 known accounts, which always use their full name. For other ids it is the display name. If omitted, the slug is humanized (`heartland-earthworks` → `Heartland Earthworks`) |
 | `openTickets` | No | Open-ticket count shown in the banner. If omitted, the count is derived from the generated tickets |
 
-When `?account=` is present, the UI shows an account context banner with a link back to [Territory Coverage Map AI](https://map.jmottram-ai.com), and a deterministic set of synthetic open tickets for that account. The first ticket is pre-loaded so Demo Mode or BYOK Live AI can triage it immediately. Query values are sanitized before display. Without `?account=`, the default five-sample workspace is unchanged.
+When `?account=` is present, the UI shows an account context banner with a link back to [Field Sales](https://map.jmottram-ai.com), and a deterministic set of synthetic open tickets for that account. The first ticket is pre-loaded so Demo Mode or BYOK Live AI can triage it immediately. Query values are sanitized before display. Without `?account=`, the default five-sample workspace is unchanged.
 
 Errors return `{ "error": { "code": "...", "message": "..." } }` with an appropriate status (400 invalid input, 401 missing/rejected key, 413 text over 8,000 characters, 429 provider rate limit, 502 provider or output problem).
 
