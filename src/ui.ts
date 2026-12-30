@@ -26,6 +26,7 @@ export let UI_HTML = String.raw`<!doctype html>
 <link rel="canonical" href="https://triage.jmottram-ai.com/" />
 <link rel="icon" href="/favicon.ico?v=4275a831330a" sizes="16x16 32x32 48x48 64x64" />
 <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=96f3561a6133" />
+<link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png?v=c231551b8683" />
 <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png?v=4be16716f181" />
 <!-- Open Graph / LinkedIn link preview -->
 <meta property="og:type" content="website" />

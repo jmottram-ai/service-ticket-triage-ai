@@ -14,8 +14,8 @@ const BASE = { "strict-transport-security": "max-age=31536000; includeSubDomains
 
 export const HOME_SCREEN_HEAD = [
   '<meta name="theme-color" content="' + NAVY + '" />',
-  '<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />',
-  '<link rel="manifest" href="/manifest.webmanifest" />',
+  '<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=f2f521a1c406" />',
+  '<link rel="manifest" href="/manifest.webmanifest?v=443d23af364e" />',
   '<meta name="apple-mobile-web-app-title" content="' + HOME_SCREEN_NAME.replace(/&/g, "&amp;").replace(/"/g, "&quot;") + '" />',
 ].join("\n") + "\n";
 
@@ -28,9 +28,9 @@ export const MANIFEST = JSON.stringify({
   theme_color: NAVY,
   background_color: NAVY,
   icons: [
-    { src: "/icon-192.png", sizes: "192x192", type: "image/png", purpose: "any" },
-    { src: "/icon-512.png", sizes: "512x512", type: "image/png", purpose: "any" },
-    { src: "/icon-maskable-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
+    { src: "/icon-192.png?v=ae618ac2fb01", sizes: "192x192", type: "image/png", purpose: "any" },
+    { src: "/icon-512.png?v=b567028a37b0", sizes: "512x512", type: "image/png", purpose: "any" },
+    { src: "/icon-maskable-512.png?v=dda8edbd80b0", sizes: "512x512", type: "image/png", purpose: "maskable" },
   ],
 }, null, 2) + "\n";
 

@@ -10,16 +10,17 @@ const types: Record<string, string> = {
   "favicon.ico": "image/x-icon",
   "favicon.svg": "image/svg+xml",
   "favicon-32x32.png": "image/png",
+  "favicon-16x16.png": "image/png",
 };
 const env = { ASSETS: { async fetch(req: Request) {
   const name = new URL(req.url).pathname.slice(1);
   return types[name] ? new Response(file(name), { headers: { "content-type": types[name] } }) : new Response(null, { status: 404 });
 } } };
 
-test("favicon links use the current emblem in SVG, ICO and 32px PNG", async () => {
+test("favicon links use the current emblem in SVG, ICO, 16px PNG and 32px PNG", async () => {
   const html = await (await handleRequest(new Request("https://triage.jmottram-ai.com/"))).text();
   const icons = [...html.matchAll(/<link rel="icon"[^>]*>/g)].map(m => m[0]);
-  assert.equal(icons.length, 3);
+  assert.equal(icons.length, 4);
   assert.ok(!icons.some(x => x.includes("data:image")));
   for (const [name, type] of Object.entries(types)) {
     const href = "/" + name + "?v=" + sha(name);
