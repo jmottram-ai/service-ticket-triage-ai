@@ -11,9 +11,9 @@ import { WHATS_NEW, whatsNewHtml } from "../src/whats-new.ts";
 // Update these two constants together with WHATS_NEW in src/whats-new.ts.
 const EXPECTED_DATE = "Dec 30";
 const EXPECTED_NOTES = [
-  "Advancing a repair order stage now updates the work order status, and changing the status updates the stage.",
-  "Simulate customer updates on a phone or banner: scheduled, on the way, parts, delay, estimate, complete, plus Approve and canned replies. Nothing is actually sent.",
-  "Set a Warranty flag on a ticket or work order, filter for it, and see which open items have gone too long without a customer update.",
+  "Repair order stages and work order status stay in sync, and every category in the open ticket bar filters the list.",
+  "Send simulated customer updates the customer can approve or answer, and the next update replies to them. Nothing is actually sent.",
+  "Flag Warranty on a ticket or work order, and picking a new ticket brings the workspace to the top.",
 ];
 
 const getHtml = async (path = "/") => (await handleRequest(new Request("https://triage.jmottram-ai.com" + path))).text();
