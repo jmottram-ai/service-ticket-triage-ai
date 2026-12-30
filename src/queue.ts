@@ -20,7 +20,7 @@ export type QueueStatus = "New" | "Triaged" | "Converted to WO" | "Closed";
 export const QUEUE_STATUSES: QueueStatus[] = ["New", "Triaged", "Converted to WO", "Closed"];
 
 /**
- * Work order statuses: exactly Jason's approved Open Ticket board list.
+ * Work order statuses: Jason's approved Open Ticket board list, plus Complete, waiting to close.
  * A closed work order is "Completed". No other work order statuses are used.
  */
 export type WorkOrderStatus =
@@ -28,13 +28,15 @@ export type WorkOrderStatus =
   | "Waiting for Tech"
   | "Waiting for Approval"
   | "Tech Assigned"
-  | "Tech Working on It";
+  | "Tech Working on It"
+  | "Complete, waiting to close";
 export const WO_STATUSES: WorkOrderStatus[] = [
   "Waiting for Parts",
   "Waiting for Tech",
   "Waiting for Approval",
   "Tech Assigned",
   "Tech Working on It",
+  "Complete, waiting to close",
 ];
 export const WO_CLOSED_STATUS = "Completed" as const;
 /** A work order just created by the explicit Create Work Order click awaits customer approval of the estimate. */
@@ -146,8 +148,8 @@ const TECH_CORRECTIONS = [
 
 /**
  * Deterministic, realistic status for a seeded open work order, tied to its lifecycle stage:
- * Intake / Estimate -> Waiting for Approval, Customer Approval -> Waiting for Tech or Waiting for Parts,
- * Scheduled -> Tech Assigned or Tech Working on It.
+ * Intake / Estimate / Customer Approval -> Waiting for Approval.
+ * Scheduled -> Waiting for Tech, Waiting for Parts, Tech Assigned or Tech Working on It.
  */
 export function seededWoStatus(stageIndex: number, hash: number, index: number): WorkOrderStatus {
   // Independent of stageIndex (which is (hash + index) % 4), so both alternatives occur.
@@ -161,11 +163,15 @@ function seededWorkOrder(item: { text: string }, accountName: string, index: num
   const triage = demoTriage(item.text);
   const ro = buildRepairOrder(triage, { accountName, ticketText: item.text, mode: "demo" });
   const pick = (hash + index) % TECH_CAUSES.length;
-  const stageIndex = (hash + index) % (RO_STAGES.length - 1); // open WOs are not yet invoiced
-  const woStatus = seededWoStatus(stageIndex, hash, index);
+  const initialStage = (hash + index) % (RO_STAGES.length - 1); // open WOs are not yet invoiced
+  const woStatus = seededWoStatus(initialStage, hash, index);
+  // Keep the seeded statuses and their appointments, but place each work order at a matching stage.
+  let stageIndex = initialStage;
+  if (woStatus === "Waiting for Parts" || woStatus === "Waiting for Tech") stageIndex = 3;
+  else if (initialStage === 1 && Math.floor((hash + index) / 8) % 2 === 0) stageIndex = 2;
   const windows = ["Morning", "Afternoon", "Late afternoon"] as const;
   const techs = ["Alex Rivera", "Sam Chen", "Jordan Hale"] as const;
-  const scheduled = stageIndex >= 3 || woStatus === "Tech Assigned" || woStatus === "Tech Working on It";
+  const scheduled = initialStage >= 3 || woStatus === "Tech Assigned" || woStatus === "Tech Working on It";
   const day = 29 + ((hash + index) % 5); // Dec 29–Jan 2, after the demo's fixed today of Dec 28
   const date = day <= 31 ? "2026-12-" + String(day).padStart(2, "0") : "2027-01-0" + (day - 31);
   return {

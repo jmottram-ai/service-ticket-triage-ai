@@ -11,6 +11,7 @@ export const WO_STATUSES = [
   "Waiting for Approval",
   "Tech Assigned",
   "Tech Working on It",
+  "Complete, waiting to close",
 ] as const;
 
 export const WO_CLOSED_STATUS = "Completed";
@@ -22,19 +23,17 @@ export type WoClosed = typeof WO_CLOSED_STATUS;
 export function statusForStage(stageIndex: number, current?: string | null): WoStatus | WoClosed {
   const i = Math.max(0, Math.min(4, Math.floor(Number(stageIndex) || 0)));
   // Invoiced means the work is done, but the work order stays open until someone closes it.
-  if (i >= 4) return current === "Tech Assigned" ? "Tech Assigned" : "Tech Working on It";
-  if (i <= 1) return "Waiting for Approval";
-  if (i === 2) return current === "Waiting for Parts" ? "Waiting for Parts" : "Waiting for Tech";
+  if (i >= 4) return "Complete, waiting to close";
+  if (i <= 2) return "Waiting for Approval";
   return current === "Tech Working on It" ? "Tech Working on It" : "Tech Assigned";
 }
 
 /** Lifecycle stage that belongs with a work order status. */
 export function stageForStatus(status: string | null | undefined, currentStage = 0): number {
   const stage = Math.max(0, Math.min(4, Math.floor(Number(currentStage) || 0)));
-  if (status === "Completed") return 4;
-  if (status === "Waiting for Approval") return stage <= 1 ? stage : 1;
-  if (status === "Waiting for Tech" || status === "Waiting for Parts") return 2;
-  if (status === "Tech Assigned" || status === "Tech Working on It") return 3;
+  if (status === "Completed" || status === "Complete, waiting to close") return 4;
+  if (status === "Waiting for Approval") return stage <= 2 ? stage : 1;
+  if (status === "Waiting for Tech" || status === "Waiting for Parts" || status === "Tech Assigned" || status === "Tech Working on It") return 3;
   return stage;
 }
 

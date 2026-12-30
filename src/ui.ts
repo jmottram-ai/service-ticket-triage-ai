@@ -197,6 +197,7 @@ button.ro-create:hover{background:var(--low);filter:brightness(1.08)}
 .q-wo-assigned{background:var(--blue-bg);color:var(--blue-text);border-color:var(--blue-line)}
 .q-wo-working{background:var(--green-bg);color:var(--green-text);border-color:var(--green-line)}
 .q-wo-done{background:var(--gray-bg);color:var(--gray-text);border-color:var(--gray-line)}
+.q-wo-complete{background:var(--green-bg);color:var(--green-text);border-color:var(--green-line);max-width:100%;white-space:normal}
 .queue-wo-status{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px}
 .queue-wo-status label{margin:0;font-weight:700}
 .queue-wo-status select{width:auto;padding:6px 8px;font-size:13px}
@@ -255,6 +256,7 @@ button.ro-create:hover{background:var(--low);filter:brightness(1.08)}
           <option value="wo:Waiting for Approval">WO · Waiting for Approval</option>
           <option value="wo:Tech Assigned">WO · Tech Assigned</option>
           <option value="wo:Tech Working on It">WO · Tech Working on It</option>
+          <option value="wo:Complete, waiting to close">WO · Complete, waiting to close</option>
           <option value="wo:Completed">WO · Completed</option>
         </optgroup>
         <option value="warranty">Warranty</option>
@@ -493,9 +495,30 @@ button.ro-create:hover{background:var(--low);filter:brightness(1.08)}
     try {
       var raw = window.localStorage.getItem(QUEUE_KEY);
       var parsed = raw ? JSON.parse(raw) : null;
-      if (parsed && typeof parsed === 'object') return { patches: parsed.patches || {}, added: Array.isArray(parsed.added) ? parsed.added : [], updates: parsed.updates || {}, replies: parsed.replies || {}, approvals: parsed.approvals || {}, warnHours: parsed.warnHours || 24 };
+      if (parsed && typeof parsed === 'object') {
+        var store = { patches: parsed.patches || {}, added: Array.isArray(parsed.added) ? parsed.added : [], updates: parsed.updates || {}, replies: parsed.replies || {}, approvals: parsed.approvals || {}, warnHours: parsed.warnHours || 24 };
+        // Bring open work orders saved by the previous preview in line with the current stage/status mapping.
+        Object.keys(store.patches).forEach(function(id){ store.patches[id] = syncSavedWorkOrder(store.patches[id]); });
+        store.added = store.added.map(syncSavedWorkOrder);
+        return store;
+      }
     } catch (e) {}
     return { patches: {}, added: [], updates: {}, replies: {}, approvals: {}, warnHours: 24 };
+  }
+  function syncSavedWorkOrder(it){
+    if (!it || !it.workOrder || it.status === 'Closed' || (it.status !== undefined && it.status !== 'Converted to WO')) return it;
+    var w = it.workOrder, stage = w.stageIndex, status = w.woStatus;
+    if (typeof stage !== 'number' || status === 'Completed') return it;
+    var known = ['Waiting for Parts', 'Waiting for Tech', 'Waiting for Approval', 'Tech Assigned', 'Tech Working on It', 'Complete, waiting to close'];
+    if (known.indexOf(status) < 0) return it;
+    var nextStage = stage, nextStatus = status;
+    if (stage >= 4 || status === 'Complete, waiting to close') { nextStage = 4; nextStatus = 'Complete, waiting to close'; }
+    else if (status === 'Waiting for Approval') { if (stage > 2) nextStage = 2; }
+    else nextStage = 3;
+    if (nextStage === stage && nextStatus === status) return it;
+    var changed = Object.assign({}, w, { stageIndex: nextStage, woStatus: nextStatus });
+    if (w.stageName) changed.stageName = ['Intake', 'Estimate', 'Customer Approval', 'Scheduled', 'Invoiced'][nextStage];
+    return Object.assign({}, it, { workOrder: changed });
   }
   function saveQueueStore(){
     try { window.localStorage.setItem(QUEUE_KEY, JSON.stringify(queueStore)); } catch (e) {}
@@ -536,8 +559,8 @@ button.ro-create:hover{background:var(--low);filter:brightness(1.08)}
     return b.open + ' open · ' + b.tickets + ' ticket' + (b.tickets === 1 ? '' : 's') + ' · ' + b.workOrders + ' work order' + (b.workOrders === 1 ? '' : 's');
   }
   function statusClass(st){ return st === 'New' ? 'q-new' : st === 'Triaged' ? 'q-triaged' : st === 'Converted to WO' ? 'q-wo' : 'q-closed'; }
-  // Work order statuses: exactly the approved Open Ticket board list; a closed work order is Completed.
-  var WO_STATUSES = ['Waiting for Parts', 'Waiting for Tech', 'Waiting for Approval', 'Tech Assigned', 'Tech Working on It'];
+  // Work order statuses: the approved list; a closed work order is Completed.
+  var WO_STATUSES = ['Waiting for Parts', 'Waiting for Tech', 'Waiting for Approval', 'Tech Assigned', 'Tech Working on It', 'Complete, waiting to close'];
   var WO_CLOSED_STATUS = 'Completed';
   var NEW_WO_STATUS = 'Waiting for Approval';
   function isWorkOrderItem(it){ return !!it.workOrder && (it.status === 'Converted to WO' || it.status === 'Closed'); }
@@ -549,7 +572,7 @@ button.ro-create:hover{background:var(--low);filter:brightness(1.08)}
     return WO_STATUSES.indexOf(s) >= 0 ? s : NEW_WO_STATUS;
   }
   function woStatusClass(s){
-    return s === 'Waiting for Parts' ? 'q-wo-parts' : s === 'Waiting for Tech' ? 'q-wo-tech' : s === 'Waiting for Approval' ? 'q-wo-approval' : s === 'Tech Assigned' ? 'q-wo-assigned' : s === 'Tech Working on It' ? 'q-wo-working' : 'q-wo-done';
+    return s === 'Waiting for Parts' ? 'q-wo-parts' : s === 'Waiting for Tech' ? 'q-wo-tech' : s === 'Waiting for Approval' ? 'q-wo-approval' : s === 'Tech Assigned' ? 'q-wo-assigned' : s === 'Tech Working on It' ? 'q-wo-working' : s === 'Complete, waiting to close' ? 'q-wo-complete' : 'q-wo-done';
   }
   function queueTitleFor(it){
     if (it.title) return it.title;
@@ -566,7 +589,7 @@ button.ro-create:hover{background:var(--low);filter:brightness(1.08)}
       if (filter === 'all') return true;
       if (filter === 'open') return it.status !== 'Closed';
       if (filter === 'newtickets') return it.status === 'New';
-    if (filter === 'completeopen') return isWorkOrderItem(it) && it.status !== 'Closed' && !!it.workOrder && (it.workOrder.stageIndex || 0) >= 4;
+    if (filter === 'completeopen') return isWorkOrderItem(it) && it.status === 'Converted to WO' && woStatusOf(it) === 'Complete, waiting to close';
     if (filter === 'warranty') return !!(it.warranty || (it.workOrder && it.workOrder.warranty && it.workOrder.warranty.flagged));
       if (filter === 'noupdate') return it.status !== 'Closed' && (it.lastCustomerUpdateAt ? ((Date.now() - it.lastCustomerUpdateAt) / 3600000) >= (queueStore.warnHours || 24) : (it.seedAgeHours || 0) >= (queueStore.warnHours || 24));
       if (filter.indexOf('wo:') === 0) return isWorkOrderItem(it) && woStatusOf(it) === filter.slice(3);

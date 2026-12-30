@@ -37,7 +37,7 @@ test("served tiles match the queue counts for every customer", async () => {
     const n = (s: string) => seed.filter((i) => (!id || i.accountId === id) && i.status === "Converted to WO" && i.workOrder?.woStatus === s).length;
     const overdue = seed.filter((i) => (!id || i.accountId === id) && i.status !== "Closed" && (i.seedAgeHours || 0) >= 24).length;
     const newTickets = seed.filter((i) => (!id || i.accountId === id) && i.status === "New").length;
-    const completeOpen = seed.filter((i) => (!id || i.accountId === id) && i.status === "Converted to WO" && !!i.workOrder && (i.workOrder.stageIndex || 0) >= 4).length;
+    const completeOpen = seed.filter((i) => (!id || i.accountId === id) && i.status === "Converted to WO" && !!i.workOrder && i.workOrder.woStatus === "Complete, waiting to close").length;
     assert.deepEqual(served(html), [b.tickets, b.workOrders, n("Waiting for Parts"), n("Waiting for Approval"), overdue, newTickets, completeOpen]);
   }
 });

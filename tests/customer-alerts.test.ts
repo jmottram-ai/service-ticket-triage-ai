@@ -66,7 +66,7 @@ test("preference, warning labels, and seed data stay within the approved lists",
   assert.ok(overdue.length >= 1 && overdue.length <= 8, String(overdue.length));
   assert.ok(overdue.some((i) => i.accountId === "lone-star-pipeline"));
   assert.ok(seed.some((i) => i.warranty));
-  assert.deepEqual([...WO_STATUSES], ["Waiting for Parts", "Waiting for Tech", "Waiting for Approval", "Tech Assigned", "Tech Working on It"]);
+  assert.deepEqual([...WO_STATUSES], ["Waiting for Parts", "Waiting for Tech", "Waiting for Approval", "Tech Assigned", "Tech Working on It", "Complete, waiting to close"]);
   for (const account of MAP_ACCOUNTS) assert.equal(openBreakdownFor(seed, account.id).open, account.openCount, account.id);
 });
 

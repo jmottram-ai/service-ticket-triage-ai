@@ -20,7 +20,7 @@ test("browser: advancing a stage updates the status dropdown and the reverse sur
     const after = await page.eval<any>("({ stage: document.querySelector('#roStages li.current').textContent, status: document.getElementById('roWoStatus').value })");
     assert.notEqual(after.stage, start.stage);
     await page.eval("(() => { const s = document.getElementById('roWoStatus'); s.value = 'Waiting for Parts'; s.dispatchEvent(new Event('change')); })()");
-    assert.equal(await page.eval("document.querySelector('#roStages li.current').textContent"), "Customer Approval");
+    assert.equal(await page.eval("document.querySelector('#roStages li.current').textContent"), "Scheduled");
     assert.equal(await page.eval("document.getElementById('roWoStatus').value"), "Waiting for Parts");
     const id = await page.eval<string>("document.querySelector('#queueList .queue-row.on').getAttribute('data-queue-id')");
     await page.close();
@@ -28,7 +28,7 @@ test("browser: advancing a stage updates the status dropdown and the reverse sur
     try {
       await again.eval("document.querySelector('[data-queue-id=\"" + id + "\"] .queue-open').click()");
       assert.equal(await again.eval("document.getElementById('roWoStatus').value"), "Waiting for Parts");
-      assert.equal(await again.eval("document.querySelector('#roStages li.current').textContent"), "Customer Approval");
+      assert.equal(await again.eval("document.querySelector('#roStages li.current').textContent"), "Scheduled");
     } finally { await again.close(); }
   } catch (e) {
     try { await page.close(); } catch {}

@@ -21,7 +21,7 @@ export function summaryCounts(items: QueueItem[], accountId: string | null): num
     (WO_STATUSES.includes(i.workOrder.woStatus as any) ? i.workOrder.woStatus : "Waiting for Approval") === s).length;
   const scoped = items.filter((i) => !accountId || i.accountId === accountId);
   const newTickets = scoped.filter((i) => i.status === "New").length;
-  const completeOpen = scoped.filter((i) => i.status === "Converted to WO" && !!i.workOrder && (i.workOrder.stageIndex || 0) >= 4).length;
+  const completeOpen = scoped.filter((i) => i.status === "Converted to WO" && !!i.workOrder && i.workOrder.woStatus === "Complete, waiting to close").length;
   return [b.tickets, b.workOrders, status("Waiting for Parts"), status("Waiting for Approval"), overdueSeed(items, accountId), newTickets, completeOpen];
 }
 
@@ -34,7 +34,7 @@ const EARLY_TILES_JS = String.raw`<script>(function(){
     var s = JSON.parse(localStorage.getItem('triage-queue-v1') || 'null');
     if (!s || typeof s !== 'object') return;
     var d = JSON.parse(document.getElementById('summary-seed').textContent), patches = s.patches || {}, n = [0, 0, 0, 0, 0];
-    var W = ['Waiting for Parts', 'Waiting for Tech', 'Waiting for Approval', 'Tech Assigned', 'Tech Working on It'];
+    var W = ['Waiting for Parts', 'Waiting for Tech', 'Waiting for Approval', 'Tech Assigned', 'Tech Working on It', 'Complete, waiting to close'];
     function code(it){ if (it.status === 'Closed') return 'c'; if (it.status !== 'Converted to WO') return 'n'; if (!it.workOrder) return 'w'; var i = W.indexOf(it.workOrder.woStatus); return String(i < 0 ? 2 : i); }
     function add(c){ if (c === 'c') return; if (c === 'n') { n[0]++; return; } n[1]++; if (c === '0') n[2]++; if (c === '2') n[3]++; }
     d.items.forEach(function(r){
@@ -75,7 +75,7 @@ export const SUMMARY_TILES_JS = String.raw`(function(){
     allQueueItems().forEach(function(it){
       if (queueAccountId && it.accountId !== queueAccountId) return;
       if (it.status === 'New') nw++;
-      if (it.status === 'Converted to WO' && it.workOrder && (it.workOrder.stageIndex || 0) >= 4) done++;
+      if (it.status === 'Converted to WO' && it.workOrder && woStatusOf(it) === 'Complete, waiting to close') done++;
     });
     var a = $('kpiNewTickets'), b2 = $('kpiCompleteOpen');
     if (a && a.textContent !== String(nw)) a.textContent = String(nw);

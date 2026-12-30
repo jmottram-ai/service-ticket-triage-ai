@@ -8,8 +8,8 @@ useBrowser();
 const sleep = (ms: number) => "new Promise((r) => setTimeout(r, " + ms + "))";
 
 test("advancing from Scheduled reaches Invoiced and keeps the work order open", () => {
-  assert.deepEqual(applyAdvance(3, "Tech Assigned"), { stageIndex: 4, woStatus: "Tech Assigned" });
-  assert.deepEqual(applyAdvance(3, "Tech Working on It"), { stageIndex: 4, woStatus: "Tech Working on It" });
+  assert.deepEqual(applyAdvance(3, "Tech Assigned"), { stageIndex: 4, woStatus: "Complete, waiting to close" });
+  assert.deepEqual(applyAdvance(3, "Tech Working on It"), { stageIndex: 4, woStatus: "Complete, waiting to close" });
 });
 
 for (const width of [320, 390, 768, 1440]) {
@@ -86,15 +86,27 @@ test("browser: New Tickets and Complete, waiting to close tiles filter and follo
     assert.equal(c.filter, "completeopen");
     assert.equal(c.done, 1);
     assert.equal(c.rows, 1);
-    assert.equal(await page.eval<string>("document.getElementById('roWoStatus').value !== 'Completed' ? 'open' : 'completed'"), "open");
+    assert.equal(await page.eval<string>("document.getElementById('roWoStatus').value"), "Complete, waiting to close");
     // Changing the dropdown away from the Scheduled/Invoiced stage moves it back out.
     await page.eval("(() => { const s = document.getElementById('roWoStatus'); s.value = 'Waiting for Tech'; s.dispatchEvent(new Event('change', { bubbles: true })); })()");
     await page.eval(sleep(300));
     c = await page.eval<any>(counts);
     assert.equal(c.done, 0);
     assert.equal(c.rows, 0);
-    // Back to Invoiced by advancing from Customer Approval through Scheduled, then close it.
-    for (let i = 0; i < 2; i++) { await page.eval("document.getElementById('roAdvance').click()"); await page.eval(sleep(200)); }
+    assert.equal(await page.eval<string>("document.querySelector('#roStages li.current').textContent"), "Scheduled");
+    // Choose the new status: it moves straight to Invoiced and counts again.
+    await page.eval("(() => { const s = document.getElementById('roWoStatus'); s.value = 'Complete, waiting to close'; s.dispatchEvent(new Event('change', { bubbles: true })); })()");
+    await page.eval(sleep(300));
+    c = await page.eval<any>(counts);
+    assert.equal(c.done, 1);
+    assert.equal(c.rows, 1);
+    assert.equal(await page.eval<string>("document.querySelector('#roStages li.current').textContent"), "Invoiced");
+    assert.deepEqual(await page.eval("Array.from(document.querySelectorAll('#roWoStatus option')).map((o) => o.value)"),
+      ["Waiting for Parts", "Waiting for Tech", "Waiting for Approval", "Tech Assigned", "Tech Working on It", "Complete, waiting to close"]);
+    // Move back to Scheduled, advance to Invoiced again, then close it.
+    await page.eval("(() => { const s = document.getElementById('roWoStatus'); s.value = 'Tech Assigned'; s.dispatchEvent(new Event('change', { bubbles: true })); })()");
+    await page.eval("document.getElementById('roAdvance').click()");
+    await page.eval(sleep(200));
     await page.eval(sleep(300));
     c = await page.eval<any>(counts);
     assert.equal(c.done, 1);
@@ -103,6 +115,7 @@ test("browser: New Tickets and Complete, waiting to close tiles filter and follo
     c = await page.eval<any>(counts);
     assert.equal(c.done, 0);
     assert.equal(c.rows, 0);
+    assert.equal(await page.eval<string>("document.getElementById('roWoStatus').value"), "Completed");
     assert.deepEqual(pageErrors(), []);
   } finally { await page.close(); }
 });

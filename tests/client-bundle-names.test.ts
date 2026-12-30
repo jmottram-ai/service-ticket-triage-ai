@@ -25,5 +25,5 @@ test("browser copy of the stage/status mapping can resolve the closed status", (
   const script = repairOrderClientScript();
   assert.match(script, /var WO_CLOSED_STATUS = "Completed";/);
   const fn = new Function(script + "\nreturn statusForStage(4);");
-  assert.equal(fn(), "Tech Working on It");
+  assert.equal(fn(), "Complete, waiting to close");
 });
