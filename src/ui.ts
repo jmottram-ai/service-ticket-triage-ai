@@ -1,5 +1,5 @@
 import { APP_ALTERNATE_NAME, APP_NAME, APP_SEARCH_DESCRIPTION, APP_SHORT_NAME, APP_STRUCTURED_DESCRIPTION } from "./brand.ts";
-import { SUMMARY_TILES_JS, summaryCounts, summaryTilesHtml } from "./summary-tiles.ts";
+import { SUMMARY_TILES_CSS, SUMMARY_TILES_JS, summaryCounts, summaryTilesHtml } from "./summary-tiles.ts";
 import { THEME_CSS } from "./theme.ts";
 import { HOME_SCREEN_HEAD } from "./home-screen.ts";
 import { accountPayloadScript, parseAccountQuery, type AccountDeepLink } from "./account-context.ts";
@@ -158,19 +158,11 @@ button.ro-create:hover{background:var(--low);filter:brightness(1.08)}
 .queue-head h2{margin:0;font-size:15.5px;text-transform:none;letter-spacing:0;color:var(--text);font-weight:700}
 .queue-tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .queue-tools select{width:auto;padding:6px 8px;font-size:13px}
-.kpi-filter{padding:0}
 .kpi-btn{all:unset;box-sizing:border-box;display:flex;flex-direction:column;justify-content:space-between;width:100%;height:100%;min-height:44px;padding:10px 16px;cursor:pointer;border-radius:inherit}
-.kpi-btn .label{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:600}
-.kpi-btn .value{font-size:23px;font-weight:700;letter-spacing:-.02em;margin:2px 0 0;font-variant-numeric:tabular-nums}
 .kpi-btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .kpi-btn[aria-pressed="true"]{background:var(--selected,rgba(56,189,248,.14));box-shadow:inset 0 0 0 2px var(--accent)}
 .kpi.k-new::before{background:var(--accent)}
 .kpi.k-complete::before{background:var(--low)}
-.kpi-all-wrap{grid-column:1/-1;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-.kpi-all{min-height:44px;min-width:64px;padding:6px 18px;border:var(--border);border-radius:999px;background:var(--card);color:var(--text);font:inherit;font-weight:700;cursor:pointer}
-.kpi-all[aria-pressed="true"]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
-.kpi-all:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-.kpi-filter-note{font-size:13px}
 .kpi-btn{min-width:44px}
 .queue-collapsed-hide{display:none !important}
 .queue-slim{position:sticky;top:var(--site-header-h,0px);z-index:30;display:flex;align-items:center;gap:10px;max-width:calc(var(--page) - 2 * var(--gutter));width:calc(100% - 2 * var(--gutter));margin:8px auto 0;padding:4px 14px 4px 4px;background:var(--card);border:var(--border);border-radius:var(--radius);box-sizing:border-box}
@@ -213,7 +205,7 @@ button.ro-create:hover{background:var(--low);filter:brightness(1.08)}
 .queue-kind{font-size:12px;color:var(--muted);white-space:nowrap}
 .queue-row .small{padding:3px 8px}
 @media(max-width:640px){.queue-row{grid-template-columns:1fr}.queue-side{justify-content:flex-start}}
-/*__WHATS_NEW_CSS__*//*__SUITE_CSS__*//*__HISTORY_CSS__*//*__CRM_CSS__*//*__FILTER_CSS__*//*__ALERTS_CSS__*//*__THEME_CSS__*/
+/*__WHATS_NEW_CSS__*//*__SUITE_CSS__*//*__HISTORY_CSS__*//*__CRM_CSS__*//*__FILTER_CSS__*//*__ALERTS_CSS__*//*__THEME_CSS__*//*__TILES_CSS__*/
 </style>
 </head>
 <body>
@@ -1095,7 +1087,7 @@ UI_HTML = UI_HTML.replace(/__APP_NAME__/g, () => attr(APP_NAME)).replace(/__APP_
   .replace('"__APP_ALT__"', () => JSON.stringify(APP_ALTERNATE_NAME).replace(/</g, "\\u003c"));
 // Tokens go first so the base styles can use them; everything else in the theme goes last.
 const rootEnd = THEME_CSS.indexOf("html{");
-UI_HTML = UI_HTML.replace("/*__THEME_ROOT__*/", () => THEME_CSS.slice(0, rootEnd)).replace("/*__THEME_CSS__*/", () => THEME_CSS.slice(rootEnd)).replace("/*__TILES_JS__*/", () => SUMMARY_TILES_JS);
+UI_HTML = UI_HTML.replace("/*__THEME_ROOT__*/", () => THEME_CSS.slice(0, rootEnd)).replace("/*__THEME_CSS__*/", () => THEME_CSS.slice(rootEnd)).replace("/*__TILES_JS__*/", () => SUMMARY_TILES_JS).replace("/*__TILES_CSS__*/", () => SUMMARY_TILES_CSS);
 UI_HTML = UI_HTML.replace('<script type="application/ld+json">', () => HOME_SCREEN_HEAD + '<script type="application/ld+json">');
 const UI_TEMPLATE = UI_HTML;
 const SEED_ITEMS = buildSeedQueue();

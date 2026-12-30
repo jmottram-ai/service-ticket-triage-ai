@@ -11,7 +11,7 @@ import { WHATS_NEW, whatsNewHtml } from "../src/whats-new.ts";
 // Update these two constants together with WHATS_NEW in src/whats-new.ts.
 const EXPECTED_DATE = "Dec 30";
 const EXPECTED_NOTES = [
-  "Repair order stages follow the work order status dropdown and customer approval, and every category in the open ticket bar filters the list.",
+  "Repair order stages follow the work order status dropdown and customer approval, and every category in the single-line open ticket bar filters the list.",
   "Send simulated customer updates the customer can approve or answer, and the next update replies to them. Nothing is actually sent.",
   "Flag Warranty on a ticket or work order, and picking a new ticket brings the workspace to the top.",
 ];

@@ -2,13 +2,13 @@
 import { WO_STATUSES, openBreakdownFor, type QueueItem } from "./queue.ts";
 
 const TILES = [
-  { id: "kpiTickets", cls: "", label: "Open tickets", filter: "opentickets" },
-  { id: "kpiWorkOrders", cls: " k-wo", label: "Open work orders", filter: "openwos" },
-  { id: "kpiParts", cls: " k-parts", label: "Waiting for parts", filter: "wo:Waiting for Parts" },
-  { id: "kpiApproval", cls: " k-approval", label: "Waiting for approval", filter: "wo:Waiting for Approval" },
-  { id: "kpiNoUpdate", cls: " k-noupdate", label: "No customer update", filter: "noupdate" },
-  { id: "kpiNewTickets", cls: " k-new", label: "New Tickets", filter: "newtickets" },
-  { id: "kpiCompleteOpen", cls: " k-complete", label: "Complete, waiting to close", filter: "completeopen" },
+  { id: "kpiTickets", cls: "", label: "Open tickets", short: "Open tickets", filter: "opentickets" },
+  { id: "kpiWorkOrders", cls: " k-wo", label: "Open work orders", short: "Work orders", filter: "openwos" },
+  { id: "kpiParts", cls: " k-parts", label: "Waiting for parts", short: "Needs parts", filter: "wo:Waiting for Parts" },
+  { id: "kpiApproval", cls: " k-approval", label: "Waiting for approval", short: "Needs approval", filter: "wo:Waiting for Approval" },
+  { id: "kpiNoUpdate", cls: " k-noupdate", label: "No customer update", short: "No update", filter: "noupdate" },
+  { id: "kpiNewTickets", cls: " k-new", label: "New Tickets", short: "New Tickets", filter: "newtickets" },
+  { id: "kpiCompleteOpen", cls: " k-complete", label: "Complete, waiting to close", short: "To close", filter: "completeopen" },
 ];
 
 function overdueSeed(items: QueueItem[], accountId: string | null, limit = 24): number {
@@ -53,8 +53,8 @@ const EARLY_TILES_JS = String.raw`<script>(function(){
 export function summaryTilesHtml(counts: number[], items: QueueItem[] = [], accountId: string | null = null): string {
   const seed = JSON.stringify({ account: accountId, items: items.filter((i) => !accountId || i.accountId === accountId).map((i) => [i.id, codeOf(i)]) }).replace(/</g, "\\u003c");
   return '<div class="kpis" id="summaryTiles" role="group" aria-label="Queue summary. Each category filters the list.">' + TILES.map((t, i) =>
-    '<div class="kpi kpi-filter' + t.cls + '"><button type="button" class="kpi-btn" data-filter="' + t.filter + '" aria-pressed="false"><span class="label">' + t.label + '</span><span class="value" id="' + t.id + '">' + (counts[i] ?? 0) + "</span></button></div>").join("") +
-    '<div class="kpi-all-wrap"><button type="button" class="kpi-all" id="kpiAll" aria-pressed="true">All</button><span class="muted kpi-filter-note" id="kpiFilterNote" role="status"></span></div></div>' +
+    '<div class="kpi kpi-filter' + t.cls + '"><button type="button" class="kpi-btn" data-filter="' + t.filter + '" aria-pressed="false" title="' + t.label + '"><span class="label"><span class="label-full">' + t.label + '</span>' + (t.short !== t.label ? '<span class="label-short" aria-hidden="true">' + t.short + "</span>" : "") + '</span><span class="value" id="' + t.id + '">' + (counts[i] ?? 0) + "</span></button></div>").join("") +
+    '<span class="sr-only" id="kpiFilterNote" role="status"></span></div>' +
     '<script type="application/json" id="summary-seed">' + seed + "</script>" + EARLY_TILES_JS;
 }
 
@@ -79,7 +79,7 @@ export const SUMMARY_TILES_JS = String.raw`(function(){
   }
   var TILE_FILTERS = ['opentickets', 'openwos', 'wo:Waiting for Parts', 'wo:Waiting for Approval', 'noupdate', 'newtickets', 'completeopen'];
   function tileLabel(f){
-    var btn = document.querySelector('.kpi-btn[data-filter="' + f + '"] .label');
+    var btn = document.querySelector('.kpi-btn[data-filter="' + f + '"] .label-full');
     return btn ? btn.textContent : '';
   }
   function paintNew(){
@@ -97,8 +97,6 @@ export const SUMMARY_TILES_JS = String.raw`(function(){
     Array.prototype.forEach.call(document.querySelectorAll('.kpi-btn'), function(btn){
       btn.setAttribute('aria-pressed', btn.getAttribute('data-filter') === f ? 'true' : 'false');
     });
-    var all = $('kpiAll');
-    if (all) all.setAttribute('aria-pressed', active ? 'false' : 'true');
     var note = $('kpiFilterNote');
     if (note) {
       var text = active ? 'Showing: ' + tileLabel(f) : '';
@@ -122,11 +120,53 @@ export const SUMMARY_TILES_JS = String.raw`(function(){
       if (panel && !panel.classList.contains('queue-collapsed-hide')) panel.scrollIntoView({ block: 'start', behavior: 'instant' });
     });
   });
-  if ($('kpiAll')) $('kpiAll').addEventListener('click', function(){ setFilter('open'); });
+  var summary = $('summaryTiles');
+  if (summary) {
+    var paintFade = function(){
+      var max = summary.scrollWidth - summary.clientWidth;
+      summary.classList.toggle('fade-start', summary.scrollLeft > 2);
+      summary.classList.toggle('fade-end', max - summary.scrollLeft > 2);
+    };
+    summary.addEventListener('scroll', paintFade, { passive: true });
+    window.addEventListener('resize', paintFade);
+    paintFade();
+  }
   if ($('queueStatusFilter')) $('queueStatusFilter').addEventListener('change', function(){ setTimeout(paintNew, 0); });
   var draw = renderQueue;
   renderQueue = function(){ draw(); paint(); paintNew(); };
   paint();
   paintNew();
 })();
+`;
+
+export const SUMMARY_TILES_CSS = String.raw`
+#summaryTiles{display:flex;flex-wrap:nowrap;align-items:stretch;gap:6px;position:relative}
+#summaryTiles .kpi{flex:1 0 auto;min-width:0;padding:0;border-radius:999px}
+#summaryTiles .kpi::before{display:none}
+#summaryTiles .kpi-btn{display:flex;flex-direction:row;align-items:center;justify-content:center;gap:7px;width:100%;height:40px;min-height:40px;padding:0 12px;border-radius:999px;white-space:nowrap;line-height:1}
+#summaryTiles .kpi-btn .label{font-size:12.5px;text-transform:none;letter-spacing:0;font-weight:600;color:var(--muted)}
+#summaryTiles .kpi-btn .value{font-size:14px;font-weight:800;letter-spacing:0;margin:0;color:var(--text)}
+#summaryTiles .kpi-btn:hover{background:var(--hover-soft)}
+#summaryTiles .kpi-btn[aria-pressed="true"]{background:var(--selected)}
+#summaryTiles .kpi-btn[aria-pressed="true"] .label{color:var(--text)}
+#summaryTiles .kpi-btn:focus-visible{outline:2px solid var(--focus);outline-offset:-3px}
+#summaryTiles .label-short{display:none}
+@media(min-width:761px) and (max-width:1240px){
+#summaryTiles{width:calc(100% - 24px);gap:3px}
+#summaryTiles .kpi-btn{gap:4px;padding:0 6px;height:44px;min-height:44px}
+#summaryTiles .kpi-btn .label{font-size:12px}
+#summaryTiles .kpi-btn .value{font-size:13px}
+#summaryTiles .label:has(.label-short) .label-full{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+#summaryTiles .label-short{display:inline}
+}
+@media(max-width:760px){
+#summaryTiles{overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scroll-padding-inline:2px;overscroll-behavior-x:contain;scrollbar-width:none;-webkit-overflow-scrolling:touch;padding-right:20px}
+#summaryTiles::-webkit-scrollbar{display:none}
+#summaryTiles .kpi{flex:0 0 auto;scroll-snap-align:start}
+#summaryTiles .kpi-btn{height:44px;min-height:44px;padding:0 13px}
+#summaryTiles .kpi-btn .label{font-size:13px}
+#summaryTiles.fade-end{-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 24px),transparent);mask-image:linear-gradient(to right,#000 calc(100% - 24px),transparent)}
+#summaryTiles.fade-start{-webkit-mask-image:linear-gradient(to right,transparent,#000 20px);mask-image:linear-gradient(to right,transparent,#000 20px)}
+#summaryTiles.fade-start.fade-end{-webkit-mask-image:linear-gradient(to right,transparent,#000 20px,#000 calc(100% - 24px),transparent);mask-image:linear-gradient(to right,transparent,#000 20px,#000 calc(100% - 24px),transparent)}
+}
 `;

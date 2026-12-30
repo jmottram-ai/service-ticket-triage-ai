@@ -47,7 +47,7 @@ test("browser: tiles follow the customer filter and queue changes", async (t) =>
   const page = await openPage("/");
   try {
     assert.deepEqual(await page.eval(LIVE), served(await getHtml()));
-    assert.equal(await page.eval("document.querySelectorAll('#summaryTiles a, #summaryTiles button').length"), 8);
+    assert.equal(await page.eval("document.querySelectorAll('#summaryTiles a, #summaryTiles button').length"), 7);
     assert.deepEqual(await page.eval("[...document.querySelectorAll('#summaryTiles button.kpi-btn')].map((b) => b.getAttribute('data-filter'))"), ["opentickets", "openwos", "wo:Waiting for Parts", "wo:Waiting for Approval", "noupdate", "newtickets", "completeopen"]);
     await page.eval(set("queueCustomerFilter", "lone-star-pipeline"));
     const start = served(await getHtml("/?account=lone-star-pipeline"));

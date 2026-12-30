@@ -10,10 +10,7 @@ export const ALERT_GLYPH_SVG =
   "</svg>";
 
 export const CUSTOMER_ALERTS_CSS = String.raw`/* customer alerts */
-.kpis{grid-template-columns:repeat(7,minmax(0,1fr))}
 .kpi.k-noupdate::before{background:var(--med)}
-@media(max-width:820px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:520px){.kpis{grid-template-columns:1fr 1fr}}
 .wo-board{max-width:calc(var(--page) - 2 * var(--gutter));margin:var(--gap) auto 0;padding:14px 16px;background:var(--card);border:var(--border);border-radius:var(--radius);width:calc(100% - 2 * var(--gutter))}
 .wo-board h2{margin:0 0 8px;font-size:15.5px}
 .wo-board-tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px}
