@@ -13,8 +13,8 @@ test("head tags and manifest describe the home screen icon", async () => {
   assert.match(res.headers.get("content-security-policy")!, /manifest-src 'self'/);
   const html = await res.text();
   assert.ok(html.includes('<meta name="apple-mobile-web-app-title" content="' + HOME_SCREEN_NAME + '" />'));
-  assert.ok(html.includes('<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />'));
-  assert.ok(html.includes('<link rel="manifest" href="/manifest.webmanifest" />'));
+  assert.ok(html.includes('<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=f2f521a1c406" />'));
+  assert.ok(html.includes('<link rel="manifest" href="/manifest.webmanifest?v=443d23af364e" />'));
   assert.doesNotMatch(html, /web-app-capable|serviceWorker/);
   const m = await handleRequest(new Request(PROD + "/manifest.webmanifest"));
   assert.equal(m.headers.get("content-type"), "application/manifest+json");
