@@ -8,7 +8,7 @@ test("advancing a stage updates the matching work order status", () => {
   assert.deepEqual(applyAdvance(0, "Waiting for Approval"), { stageIndex: 1, woStatus: "Waiting for Approval" });
   assert.deepEqual(applyAdvance(1, "Waiting for Approval"), { stageIndex: 2, woStatus: "Waiting for Tech" });
   assert.deepEqual(applyAdvance(2, "Waiting for Parts"), { stageIndex: 3, woStatus: "Tech Assigned" });
-  assert.deepEqual(applyAdvance(3, "Tech Working on It"), { stageIndex: 4, woStatus: "Completed" });
+  assert.deepEqual(applyAdvance(3, "Tech Working on It"), { stageIndex: 4, woStatus: "Tech Working on It" });
 });
 
 test("changing the work order status updates the matching lifecycle stage", () => {
@@ -33,5 +33,7 @@ test("the repair order reducer keeps stage and status together", () => {
   assert.equal(s.repairOrder!.stageIndex, 3);
   assert.equal(s.repairOrder!.woStatus, "Tech Assigned");
   s = reduceRoSession(s, { type: "advanceStage" });
-  assert.equal(s.repairOrder!.woStatus, "Completed");
+  // Invoiced keeps the open status; the work order closes only with the Close button.
+  assert.equal(s.repairOrder!.woStatus, "Tech Assigned");
+  assert.equal(statusForStage(4, "Tech Assigned"), "Tech Assigned");
 });

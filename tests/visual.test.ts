@@ -7,7 +7,7 @@ import { summaryCounts } from "../src/summary-tiles.ts";
 import { getHtml, hasBrowser, openPage, payloadFrom, useBrowser } from "./helpers/browser.ts";
 
 useBrowser();
-const served = (html: string) => [...html.matchAll(/<dd class="value" id="kpi\w+">(\d+)<\/dd>/g)].map((m) => +m[1]);
+const served = (html: string) => [...html.matchAll(/<(?:dd|span) class="value" id="kpi\w+">(\d+)<\/(?:dd|span)>/g)].map((m) => +m[1]);
 const LIVE = "[...document.querySelectorAll('#summaryTiles .value')].map((e) => +e.textContent)";
 const set = (id: string, v: string) => "(() => { const s = document.getElementById('" + id + "'); s.value = '" + v + "'; s.dispatchEvent(new Event('change')); })()";
 
@@ -26,7 +26,7 @@ test("header carries the detail line and controls; the paste sentence sits in th
   assert.match(head, /Ticket intake · Customer filter · Work orders with the 3 Cs · 100% synthetic data/);
   assert.match(head, /Updated Dec 30[\s\S]*How this works[\s\S]*Demo Mode · \$0[\s\S]*>GitHub</);
   assert.doesNotMatch(head, /Paste a messy/);
-  assert.match(html, /<h2>1 · Input<\/h2>\s*<p class="input-intro">Paste a messy/);
+  assert.match(html, /<h2 id="workspaceHeading" tabindex="-1">1 · Input<\/h2>\s*<p class="input-intro">Paste a messy/);
 });
 
 test("served tiles match the queue counts for every customer", async () => {
@@ -36,7 +36,9 @@ test("served tiles match the queue counts for every customer", async () => {
     const b = openBreakdownFor(seed, id);
     const n = (s: string) => seed.filter((i) => (!id || i.accountId === id) && i.status === "Converted to WO" && i.workOrder?.woStatus === s).length;
     const overdue = seed.filter((i) => (!id || i.accountId === id) && i.status !== "Closed" && (i.seedAgeHours || 0) >= 24).length;
-    assert.deepEqual(served(html), [b.tickets, b.workOrders, n("Waiting for Parts"), n("Waiting for Approval"), overdue]);
+    const newTickets = seed.filter((i) => (!id || i.accountId === id) && i.status === "New").length;
+    const completeOpen = seed.filter((i) => (!id || i.accountId === id) && i.status === "Converted to WO" && !!i.workOrder && (i.workOrder.stageIndex || 0) >= 4).length;
+    assert.deepEqual(served(html), [b.tickets, b.workOrders, n("Waiting for Parts"), n("Waiting for Approval"), overdue, newTickets, completeOpen]);
   }
 });
 
@@ -45,7 +47,8 @@ test("browser: tiles follow the customer filter and queue changes", async (t) =>
   const page = await openPage("/");
   try {
     assert.deepEqual(await page.eval(LIVE), served(await getHtml()));
-    assert.equal(await page.eval("document.querySelectorAll('#summaryTiles a, #summaryTiles button').length"), 0);
+    assert.equal(await page.eval("document.querySelectorAll('#summaryTiles a, #summaryTiles button').length"), 2);
+    assert.deepEqual(await page.eval("[...document.querySelectorAll('#summaryTiles button')].map((b) => b.getAttribute('data-filter'))"), ["newtickets", "completeopen"]);
     await page.eval(set("queueCustomerFilter", "lone-star-pipeline"));
     const start = served(await getHtml("/?account=lone-star-pipeline"));
     assert.deepEqual(await page.eval(LIVE), start);

@@ -10,7 +10,7 @@ export const ALERT_GLYPH_SVG =
   "</svg>";
 
 export const CUSTOMER_ALERTS_CSS = String.raw`/* customer alerts */
-.kpis{grid-template-columns:repeat(5,minmax(0,1fr))}
+.kpis{grid-template-columns:repeat(7,minmax(0,1fr))}
 .kpi.k-noupdate::before{background:var(--med)}
 @media(max-width:820px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:520px){.kpis{grid-template-columns:1fr 1fr}}

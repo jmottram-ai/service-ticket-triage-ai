@@ -158,6 +158,23 @@ button.ro-create:hover{background:var(--low);filter:brightness(1.08)}
 .queue-head h2{margin:0;font-size:15.5px;text-transform:none;letter-spacing:0;color:var(--text);font-weight:700}
 .queue-tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .queue-tools select{width:auto;padding:6px 8px;font-size:13px}
+.kpi-filter{padding:0}
+.kpi-btn{all:unset;box-sizing:border-box;display:flex;flex-direction:column;justify-content:space-between;width:100%;height:100%;min-height:44px;padding:10px 16px;cursor:pointer;border-radius:inherit}
+.kpi-btn .label{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:600}
+.kpi-btn .value{font-size:23px;font-weight:700;letter-spacing:-.02em;margin:2px 0 0;font-variant-numeric:tabular-nums}
+.kpi-btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.kpi-btn[aria-pressed="true"]{background:var(--selected,rgba(56,189,248,.14));box-shadow:inset 0 0 0 2px var(--accent)}
+.kpi.k-new::before{background:var(--accent)}
+.kpi.k-complete::before{background:var(--low)}
+.queue-collapsed-hide{display:none !important}
+.queue-slim{position:sticky;top:var(--site-header-h,0px);z-index:30;display:flex;align-items:center;gap:10px;max-width:calc(var(--page) - 2 * var(--gutter));width:calc(100% - 2 * var(--gutter));margin:8px auto 0;padding:6px 10px 6px 14px;background:var(--card);border:var(--border);border-radius:var(--radius);box-sizing:border-box}
+.queue-slim[hidden]{display:none}
+@media(max-width:820px){.queue-slim{top:60px}}
+.queue-slim-label{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);flex:none}
+.queue-slim-item{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+.queue-slim-toggle{flex:none;min-height:44px;min-width:44px;padding:4px 14px}
+#workspaceHeading:focus{outline:2px solid var(--accent);outline-offset:3px}
+#workspaceHeading:focus:not(:focus-visible){outline:none}
 .queue-list{list-style:none;margin:10px 0 0;padding:0;display:flex;flex-direction:column;gap:6px;max-height:640px;overflow:auto}
 #queueList:empty{min-height:640px}
 .queue-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center;border:var(--border);border-radius:var(--radius-md);padding:8px 10px;background:var(--card2)}
@@ -209,6 +226,11 @@ button.ro-create:hover{background:var(--low);filter:brightness(1.08)}
     <a id="viewAccountOnMap" href="https://map.jmottram-ai.com/">View account on map</a>
   </div>
 </div>
+<div class="queue-slim" id="queueSlim" hidden>
+  <span class="queue-slim-label">Selected</span>
+  <span class="queue-slim-item" id="queueSlimItem"></span>
+  <button type="button" class="small queue-slim-toggle" id="queueSlimToggle" aria-expanded="false" aria-controls="queuePanel">Show list</button>
+</div>
 <section id="queuePanel" class="queue-panel" aria-label="Service queue">
   <div class="queue-head">
     <div>
@@ -222,6 +244,8 @@ button.ro-create:hover{background:var(--low);filter:brightness(1.08)}
         <option value="open" selected>Open (tickets + work orders)</option>
         <option value="all">All statuses</option>
         <option value="New">New</option>
+        <option value="newtickets">New Tickets</option>
+        <option value="completeopen">Complete, waiting to close</option>
         <option value="Triaged">Triaged</option>
         <option value="Converted to WO">Converted to WO</option>
         <option value="Closed">Closed</option>
@@ -246,7 +270,7 @@ button.ro-create:hover{background:var(--low);filter:brightness(1.08)}
 <!--__HISTORY_HTML__-->
 <main>
   <section class="card">
-    <h2>1 · Input</h2>
+    <h2 id="workspaceHeading" tabindex="-1">1 · Input</h2>
     <p class="input-intro">Paste a messy service email, breakdown report, or parts quote request. Get priority, category, probable parts, next action, and a draft reply.</p>
     <div class="modes" role="radiogroup" aria-label="Mode">
       <label id="lblDemo" class="on"><input type="radio" name="mode" value="demo" checked>Demo Mode · $0 · no key</label>
@@ -541,7 +565,9 @@ button.ro-create:hover{background:var(--low);filter:brightness(1.08)}
     var shown = items.filter(function(it){
       if (filter === 'all') return true;
       if (filter === 'open') return it.status !== 'Closed';
-      if (filter === 'warranty') return !!(it.warranty || (it.workOrder && it.workOrder.warranty && it.workOrder.warranty.flagged));
+      if (filter === 'newtickets') return it.status === 'New';
+    if (filter === 'completeopen') return isWorkOrderItem(it) && it.status !== 'Closed' && !!it.workOrder && (it.workOrder.stageIndex || 0) >= 4;
+    if (filter === 'warranty') return !!(it.warranty || (it.workOrder && it.workOrder.warranty && it.workOrder.warranty.flagged));
       if (filter === 'noupdate') return it.status !== 'Closed' && (it.lastCustomerUpdateAt ? ((Date.now() - it.lastCustomerUpdateAt) / 3600000) >= (queueStore.warnHours || 24) : (it.seedAgeHours || 0) >= (queueStore.warnHours || 24));
       if (filter.indexOf('wo:') === 0) return isWorkOrderItem(it) && woStatusOf(it) === filter.slice(3);
       return it.status === filter;
@@ -625,6 +651,7 @@ button.ro-create:hover{background:var(--low);filter:brightness(1.08)}
           if (isWorkOrderItem(it)) updateQueueItem(it.id, { status: 'Closed', workOrder: Object.assign({}, it.workOrder, { woStatus: WO_CLOSED_STATUS, stageIndex: 4 }) });
           else updateQueueItem(it.id, { status: 'Closed' });
           if (isWorkOrderItem(it) && window.__serviceAlerts) window.__serviceAlerts.maybeAlert('close', prev, findQueueItem(it.id));
+          if (it.id === currentQueueId && roSession.repairOrder) renderRepairOrder();
           renderQueue(); renderAccountChips();
         });
         side.appendChild(close);
@@ -667,7 +694,7 @@ button.ro-create:hover{background:var(--low);filter:brightness(1.08)}
     $('text').value = it.text;
     $('count').textContent = String(it.text.length);
     $('error').hidden = true;
-    if (it.status === 'Converted to WO' && it.workOrder) {
+    if ((it.status === 'Converted to WO' || it.status === 'Closed') && it.workOrder) {
       // Viewing a work order that was already created earlier. Nothing new is created.
       if (!showStoredResult(it)) { $('empty').hidden = true; $('results').hidden = false; }
       roSession = { ticketKey: it.id, triaged: true, repairOrder: it.workOrder };
@@ -685,6 +712,60 @@ button.ro-create:hover{background:var(--low);filter:brightness(1.08)}
     renderAccountChips();
     Array.prototype.forEach.call($('samples').querySelectorAll('.chip'), function(c){ c.classList.toggle('on', c.getAttribute('data-queue-id') === id); });
   }
+
+  // New tickets: collapse the queue into a slim bar and bring the triage workspace to the top.
+  var queueCollapsed = false;
+  function setQueueCollapsed(on, it){
+    var bar = $('queueSlim');
+    if (!bar) return;
+    queueCollapsed = !!on;
+    bar.hidden = !queueCollapsed;
+    ['queuePanel', 'woBoard', 'roHistory'].forEach(function(id){ var el = $(id); if (el) el.classList.toggle('queue-collapsed-hide', queueCollapsed); });
+    var toggle = $('queueSlimToggle');
+    toggle.setAttribute('aria-expanded', queueCollapsed ? 'false' : 'true');
+    if (queueCollapsed && it) {
+      var kind = it.status === 'New' ? 'New ticket' : it.status;
+      $('queueSlimItem').textContent = (it.accountName ? it.accountName + ' · ' : '') + queueTitleFor(it) + ' · ' + kind;
+    }
+  }
+  function scrollWorkspaceToTop(){
+    var main = document.querySelector('main');
+    if (!main) return;
+    var bar = $('queueSlim');
+    var barH = bar && !bar.hidden ? bar.getBoundingClientRect().height + 8 : 0;
+    // Desktop: the header stays stuck to the top. Phones and tablets: only the 60px emblem bar stays fixed.
+    var headerH = window.innerWidth <= 820 ? 60 : (document.querySelector('header') ? document.querySelector('header').getBoundingClientRect().height : 0);
+    var top = main.getBoundingClientRect().top + window.scrollY - headerH - barH;
+    window.scrollTo({ top: Math.max(0, top), behavior: 'instant' });
+    var h = $('workspaceHeading');
+    if (h) h.focus({ preventScroll: true });
+  }
+  // Only a visitor's own click collapses the list; deep links and programmatic opens keep today's view.
+  function collapseForNewSelection(id){
+    var it = findQueueItem(id);
+    if (!it || it.status !== 'New') return;
+    setQueueCollapsed(true, it);
+    scrollWorkspaceToTop();
+  }
+  document.addEventListener('click', function(e){
+    var t = e.target && e.target.closest ? e.target.closest('#queueList .queue-open, #samples .chip, #woBoardList .wo-board-open') : null;
+    if (!t) return;
+    var host = t.closest('[data-queue-id]');
+    var id = host ? host.getAttribute('data-queue-id') : null;
+    if (!id && t.classList.contains('wo-board-open')) {
+      var label = t.textContent.trim();
+      var match = allQueueItems().filter(function(x){ return label.indexOf((x.workOrder && x.workOrder.roNumber) || '#') === 0; })[0];
+      id = match ? match.id : null;
+    }
+    if (id) collapseForNewSelection(id);
+  }, true);
+  if ($('queueSlimToggle')) $('queueSlimToggle').addEventListener('click', function(){
+    var id = currentQueueId;
+    setQueueCollapsed(false);
+    var row = id && document.querySelector('#queueList .queue-row[data-queue-id="' + id + '"] .queue-open');
+    if (row) { row.scrollIntoView({ block: 'center', behavior: 'instant' }); row.focus({ preventScroll: true }); }
+    else $('queueSlimToggle').blur();
+  });
 
   function saveTriagedToQueue(resp){
     var text = $('text').value.trim();
@@ -928,9 +1009,8 @@ button.ro-create:hover{background:var(--low);filter:brightness(1.08)}
     roSession = reduceRoSession(roSession, { type: 'advanceStage' });
     renderRepairOrder();
     if (it && roSession.repairOrder && it.status === 'Converted to WO') {
-      var patch = { workOrder: roSession.repairOrder };
-      if (roSession.repairOrder.woStatus === 'Completed') patch.status = 'Closed';
-      updateQueueItem(it.id, patch);
+      // Reaching Invoiced does not close the work order; the Close button does.
+      updateQueueItem(it.id, { workOrder: roSession.repairOrder });
       if (window.__serviceAlerts) window.__serviceAlerts.maybeAlert('advanceStage', prev, findQueueItem(it.id));
     }
     renderQueue();

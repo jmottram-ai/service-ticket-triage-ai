@@ -21,7 +21,8 @@ export type WoClosed = typeof WO_CLOSED_STATUS;
 /** Status that belongs with a lifecycle stage, keeping a more specific current status when it still fits. */
 export function statusForStage(stageIndex: number, current?: string | null): WoStatus | WoClosed {
   const i = Math.max(0, Math.min(4, Math.floor(Number(stageIndex) || 0)));
-  if (i >= 4) return WO_CLOSED_STATUS;
+  // Invoiced means the work is done, but the work order stays open until someone closes it.
+  if (i >= 4) return current === "Tech Assigned" ? "Tech Assigned" : "Tech Working on It";
   if (i <= 1) return "Waiting for Approval";
   if (i === 2) return current === "Waiting for Parts" ? "Waiting for Parts" : "Waiting for Tech";
   return current === "Tech Working on It" ? "Tech Working on It" : "Tech Assigned";

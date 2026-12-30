@@ -7,6 +7,8 @@ const TILES = [
   { id: "kpiParts", cls: " k-parts", label: "Waiting for parts" },
   { id: "kpiApproval", cls: " k-approval", label: "Waiting for approval" },
   { id: "kpiNoUpdate", cls: " k-noupdate", label: "No customer update" },
+  { id: "kpiNewTickets", cls: " k-new", label: "New Tickets", filter: "newtickets" },
+  { id: "kpiCompleteOpen", cls: " k-complete", label: "Complete, waiting to close", filter: "completeopen" },
 ];
 
 function overdueSeed(items: QueueItem[], accountId: string | null, limit = 24): number {
@@ -17,7 +19,10 @@ export function summaryCounts(items: QueueItem[], accountId: string | null): num
   const b = openBreakdownFor(items, accountId);
   const status = (s: string) => items.filter((i) => (!accountId || i.accountId === accountId) && i.status === "Converted to WO" && i.workOrder &&
     (WO_STATUSES.includes(i.workOrder.woStatus as any) ? i.workOrder.woStatus : "Waiting for Approval") === s).length;
-  return [b.tickets, b.workOrders, status("Waiting for Parts"), status("Waiting for Approval"), overdueSeed(items, accountId)];
+  const scoped = items.filter((i) => !accountId || i.accountId === accountId);
+  const newTickets = scoped.filter((i) => i.status === "New").length;
+  const completeOpen = scoped.filter((i) => i.status === "Converted to WO" && !!i.workOrder && (i.workOrder.stageIndex || 0) >= 4).length;
+  return [b.tickets, b.workOrders, status("Waiting for Parts"), status("Waiting for Approval"), overdueSeed(items, accountId), newTickets, completeOpen];
 }
 
 const CODES = ["n", ...WO_STATUSES.map((_s, i) => String(i))];
@@ -48,7 +53,9 @@ const EARLY_TILES_JS = String.raw`<script>(function(){
 export function summaryTilesHtml(counts: number[], items: QueueItem[] = [], accountId: string | null = null): string {
   const seed = JSON.stringify({ account: accountId, items: items.filter((i) => !accountId || i.accountId === accountId).map((i) => [i.id, codeOf(i)]) }).replace(/</g, "\\u003c");
   return '<dl class="kpis" id="summaryTiles" aria-label="Queue summary">' + TILES.map((t, i) =>
-    '<div class="kpi' + t.cls + '"><dt class="label">' + t.label + '</dt><dd class="value" id="' + t.id + '">' + counts[i] + "</dd></div>").join("") + "</dl>" +
+    ((t as { filter?: string }).filter
+      ? '<div class="kpi kpi-filter' + t.cls + '"><button type="button" class="kpi-btn" data-filter="' + (t as { filter?: string }).filter + '" aria-pressed="false"><span class="label">' + t.label + '</span><span class="value" id="' + t.id + '">' + (counts[i] ?? 0) + "</span></button></div>"
+      : '<div class="kpi' + t.cls + '"><dt class="label">' + t.label + '</dt><dd class="value" id="' + t.id + '">' + counts[i] + "</dd></div>")).join("") + "</dl>" +
     '<script type="application/json" id="summary-seed">' + seed + "</script>" + EARLY_TILES_JS;
 }
 
@@ -63,8 +70,37 @@ export const SUMMARY_TILES_JS = String.raw`(function(){
     var v = { kpiTickets: b.tickets, kpiWorkOrders: b.workOrders, kpiParts: n['Waiting for Parts'] || 0, kpiApproval: n['Waiting for Approval'] || 0 };
     Object.keys(v).forEach(function(k){ var el = $(k); if (el && el.textContent !== String(v[k])) el.textContent = v[k]; });
   }
+  function paintNew(){
+    var nw = 0, done = 0;
+    allQueueItems().forEach(function(it){
+      if (queueAccountId && it.accountId !== queueAccountId) return;
+      if (it.status === 'New') nw++;
+      if (it.status === 'Converted to WO' && it.workOrder && (it.workOrder.stageIndex || 0) >= 4) done++;
+    });
+    var a = $('kpiNewTickets'), b2 = $('kpiCompleteOpen');
+    if (a && a.textContent !== String(nw)) a.textContent = String(nw);
+    if (b2 && b2.textContent !== String(done)) b2.textContent = String(done);
+    var f = $('queueStatusFilter') ? $('queueStatusFilter').value : '';
+    Array.prototype.forEach.call(document.querySelectorAll('.kpi-btn'), function(btn){
+      btn.setAttribute('aria-pressed', btn.getAttribute('data-filter') === f ? 'true' : 'false');
+    });
+  }
+  Array.prototype.forEach.call(document.querySelectorAll('.kpi-btn'), function(btn){
+    btn.addEventListener('click', function(){
+      var sel = $('queueStatusFilter');
+      if (!sel) return;
+      var f = btn.getAttribute('data-filter');
+      sel.value = sel.value === f ? 'open' : f;
+      sel.dispatchEvent(new Event('change', { bubbles: true }));
+      paintNew();
+      var panel = $('queuePanel');
+      if (panel && !panel.classList.contains('queue-collapsed-hide')) panel.scrollIntoView({ block: 'start', behavior: 'instant' });
+    });
+  });
+  if ($('queueStatusFilter')) $('queueStatusFilter').addEventListener('change', function(){ setTimeout(paintNew, 0); });
   var draw = renderQueue;
-  renderQueue = function(){ draw(); paint(); };
+  renderQueue = function(){ draw(); paint(); paintNew(); };
   paint();
+  paintNew();
 })();
 `;
