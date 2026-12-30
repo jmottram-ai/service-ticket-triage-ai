@@ -23,6 +23,9 @@ import {
 import { renderUiHtml } from "./ui.ts";
 import { homeScreenResponse } from "./home-screen.ts";
 
+// 8,000-character ticket text plus JSON framing and an optional BYOK key fits well under this.
+export const MAX_BODY_BYTES = 32000;
+
 const HSTS_HEADER = "max-age=31536000; includeSubDomains";
 
 const SECURITY_HEADERS: Record<string, string> = {
@@ -53,9 +56,16 @@ export interface TriageResponse {
 /** Core request handling, separated from the Worker entry so tests can call it with a mock fetch. */
 export async function handleTriage(request: Request, fetchImpl?: typeof fetch): Promise<Response> {
   const started = Date.now();
+  // Same body cap approach as the other demos: reject oversized bodies before parsing.
+  const declared = Number(request.headers.get("content-length") || 0);
+  if (declared > MAX_BODY_BYTES)
+    return errorResponse(new TriageError("body_too_large", "Request body is too large.", 413));
   let body: Record<string, unknown>;
   try {
-    const parsed = await request.json();
+    const raw = await request.text();
+    if (new TextEncoder().encode(raw).byteLength > MAX_BODY_BYTES)
+      return errorResponse(new TriageError("body_too_large", "Request body is too large.", 413));
+    const parsed = JSON.parse(raw);
     if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error("not an object");
     body = parsed as Record<string, unknown>;
   } catch {
