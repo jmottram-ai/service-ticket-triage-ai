@@ -11,8 +11,8 @@ test("People stays hidden while the launch flag is disabled", () => {
 
 test("enabling People adds its link after Inventory and supports the return banner", () => {
   const html = suiteBarHtml("triage", true);
-  assert.ok(html.includes('href="https://people.jmottram-ai.com/?from=triage">Engagement<'));
-  assert.ok(html.indexOf(">Engagement<") > html.indexOf(">Inventory<"));
+  assert.ok(html.includes('href="https://people.jmottram-ai.com/?from=triage" title="Employee Engagement" aria-label="Employee Engagement">Engagement<'));
+  assert.ok(html.indexOf(">Engagement<") > html.indexOf(">Inventory</"));
   assert.equal(parseFrom("people", "triage", true)?.label, "Engagement");
   const banner = handoffHtml(parseFrom("people", "triage", true)!);
   assert.ok(banner.includes("You came here from <strong>Employee Engagement</strong>"));

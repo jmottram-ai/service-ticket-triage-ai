@@ -17,7 +17,7 @@ const PEOPLE: SuiteApp = { id: "people", label: "Engagement", fullName: "Employe
 export const SUITE_APPS: SuiteApp[] = [
   { id: "field-sales", label: "Field Sales", url: "https://map.jmottram-ai.com/", keepsAccount: true },
   { id: "triage", label: "Service Coordinator", url: "https://triage.jmottram-ai.com/", keepsAccount: true },
-  { id: "inventory", label: "Inventory", url: "https://inventory.jmottram-ai.com/", keepsAccount: false },
+  { id: "inventory", label: "Inventory", fullName: "Parts Inventory & Controls", url: "https://inventory.jmottram-ai.com/", keepsAccount: false },
 ];
 
 const MARKETING: SuiteApp = { id: "marketing", label: "Marketing", url: "https://marketing.jmottram-ai.com/", keepsAccount: false };
@@ -35,11 +35,13 @@ export function parseFrom(raw: string | null | undefined, current: string, peopl
   return visibleSuiteApps(peopleLive).find((a) => a.id === id && a.id !== current) ?? null;
 }
 
+const nameAttrs = (a: SuiteApp) => a.fullName ? ' title="' + esc(a.fullName) + '" aria-label="' + esc(a.fullName) + '"' : "";
+
 export function suiteBarHtml(current: string, peopleLive = PEOPLE_LIVE): string {
   return '<nav class="suite-bar" aria-label="Demo suite"><span class="suite-name">Demo suite</span><ul>' +
     visibleSuiteApps(peopleLive).map((a) => a.id === current
-      ? '<li><span class="suite-item suite-current" aria-current="page">' + a.label + "</span></li>"
-      : '<li><a class="suite-item" href="' + esc(withParam(a.url, "from", current)) + '">' + a.label + "</a></li>").join("") +
+      ? '<li><span class="suite-item suite-current" aria-current="page"' + nameAttrs(a) + '>' + a.label + "</span></li>"
+      : '<li><a class="suite-item" href="' + esc(withParam(a.url, "from", current)) + '"' + nameAttrs(a) + '>' + a.label + "</a></li>").join("") +
     "</ul></nav>";
 }
 
@@ -102,7 +104,7 @@ const SUITE_BAR_JS_TEMPLATE = String.raw`(function(){
   var APPS = {
     'field-sales': ['Field Sales', 'https://map.jmottram-ai.com/'],
     'triage': ['Service Coordinator', 'https://triage.jmottram-ai.com/'],
-    'inventory': ['Inventory', 'https://inventory.jmottram-ai.com/']__PEOPLE_CLIENT__
+    'inventory': ['Parts Inventory & Controls', 'https://inventory.jmottram-ai.com/']__PEOPLE_CLIENT__
   };
   var params = new URLSearchParams(location.search);
   var bar = document.getElementById('suiteHandoff');
