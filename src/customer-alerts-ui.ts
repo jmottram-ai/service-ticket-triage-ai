@@ -44,7 +44,9 @@ export const CUSTOMER_ALERTS_CSS = String.raw`/* customer alerts */
 .alert-banner{position:fixed;left:10px;right:10px;top:68px;background:var(--card);color:var(--text);border:1px solid var(--line-strong);border-radius:14px;padding:10px 12px;box-shadow:var(--shadow);opacity:0;transform:translateY(-16px);transition:transform .35s ease,opacity .35s ease}
 .alert-banner.in{opacity:1;transform:translateY(0)}
 .alert-banner.buzz{animation:alert-buzz .28s linear 1}
-.alert-sim{font-size:11px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--amber-text);margin:0 0 6px}
+.alert-sim{display:flex;align-items:center;gap:8px;font-size:11px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--amber-text);margin:0 0 6px;padding-right:40px;min-width:0}
+.alert-sim>span:last-child{min-width:0}
+.alert-glyph-slot{display:inline-flex;align-items:center;justify-content:center;flex:0 0 28px;width:28px;height:28px;overflow:hidden}
 .alert-msg{font-size:13.5px;line-height:1.4;margin:0 0 8px}
 .alert-actions{display:flex;flex-wrap:wrap;gap:6px}
 .alert-actions button,.alert-close,.alert-tab{min-height:44px;min-width:44px}
@@ -52,8 +54,7 @@ export const CUSTOMER_ALERTS_CSS = String.raw`/* customer alerts */
 .alert-close{position:absolute;top:6px;right:8px;border:0;background:none;color:inherit;font-size:20px;cursor:pointer}
 .alert-tabs{display:flex;gap:6px;margin-bottom:8px}
 .alert-tab-wait{position:fixed;right:16px;bottom:16px;border:1px solid var(--line-strong);background:var(--card);color:var(--text);border-radius:999px;padding:8px 14px;font-weight:700;cursor:pointer;box-shadow:var(--shadow)}
-.alert-glyph{position:absolute;left:-8px;top:-10px;pointer-events:none}
-.alert-phone .alert-glyph,.alert-banner .alert-glyph{position:absolute}
+.alert-glyph{display:block;flex:none;pointer-events:none}
 @keyframes alert-buzz{0%,100%{transform:translateY(0)}25%{transform:translateY(0) translateX(-2px)}75%{transform:translateY(0) translateX(2px)}}
 @media(prefers-reduced-motion:reduce){
   .alert-phone,.alert-banner{transition:none;transform:none}
@@ -89,7 +90,7 @@ export const CUSTOMER_ALERTS_OVERLAY = String.raw`
   <div class="sr-only" id="alertLive" aria-live="polite"></div>
   <div class="alert-phone" id="alertPhone" hidden>
     <button type="button" class="alert-close" id="alertPhoneClose" aria-label="Close simulated notification">×</button>
-    <div class="alert-sim">Simulated · nothing was sent</div>
+    <div class="alert-sim"><span class="alert-glyph-slot" aria-hidden="true">${ALERT_GLYPH_SVG}</span><span>Simulated · nothing was sent</span></div>
     <div class="alert-tabs" id="alertPhoneTabs" hidden>
       <button type="button" class="small" id="alertTabText">Text</button>
       <button type="button" class="small" id="alertTabEmail">Email</button>
@@ -99,7 +100,7 @@ export const CUSTOMER_ALERTS_OVERLAY = String.raw`
   </div>
   <div class="alert-banner" id="alertBanner" hidden>
     <button type="button" class="alert-close" id="alertBannerClose" aria-label="Close simulated notification">×</button>
-    <div class="alert-sim">Simulated · nothing was sent</div>
+    <div class="alert-sim"><span class="alert-glyph-slot" aria-hidden="true">${ALERT_GLYPH_SVG}</span><span>Simulated · nothing was sent</span></div>
     <p class="alert-msg" id="alertBannerMsg"></p>
     <div class="alert-actions" id="alertBannerActions"></div>
   </div>
@@ -197,14 +198,12 @@ export const CUSTOMER_ALERTS_JS = String.raw`(function(){
       actions.appendChild(b);
     });
     var glyph = box.querySelector('.alert-glyph');
-    if (!glyph) { box.insertAdjacentHTML('afterbegin', '${ALERT_GLYPH_SVG.replace(/'/g, "\\'")}'); glyph = box.querySelector('.alert-glyph'); }
     if (glyph) {
-      glyph.style.left = reduceMotion() ? '8px' : '-6px';
-      glyph.style.top = reduceMotion() ? '8px' : '-12px';
       if (!reduceMotion()) {
-        glyph.style.transition = 'transform .9s ease, opacity .9s ease';
-        glyph.style.opacity = '0'; glyph.style.transform = 'translate(-18px,-10px)';
-        requestAnimationFrame(function(){ glyph.style.opacity = '1'; glyph.style.transform = 'translate(0,0)'; setTimeout(function(){ glyph.style.opacity = '0'; glyph.style.transform = 'translate(22px,-8px)'; }, 700); });
+        glyph.style.transition = 'none';
+        glyph.style.opacity = '0'; glyph.style.transform = 'translateY(-6px)';
+        void glyph.getBoundingClientRect();
+        requestAnimationFrame(function(){ glyph.style.transition = 'transform .9s ease, opacity .9s ease'; glyph.style.opacity = '1'; glyph.style.transform = 'translate(0,0)'; setTimeout(function(){ glyph.style.opacity = '0'; glyph.style.transform = 'translateY(-6px)'; }, 700); });
       } else { glyph.style.opacity = '1'; glyph.style.transform = 'none'; }
     }
     if (!reduceMotion()) { box.classList.add('in'); box.classList.add('buzz'); }

@@ -101,3 +101,25 @@ test("browser: reduced motion does not slide the alert, and viewports do not ove
   assert.match(html, /aria-hidden="true"/);
   assert.doesNotMatch(html, /raven/i);
 });
+
+test("browser: the decorative notification graphic stays beside the label without overlapping text", async (t) => {
+  if (!hasBrowser()) return t.skip("Chrome not available");
+  for (const width of [320, 390, 768, 1440]) {
+    const page = await openPage("/", width, 900);
+    try {
+      await page.eval("localStorage.clear()");
+      await openWorkOrder(page);
+      await page.eval("document.getElementById('woSendUpdate').click()");
+      const sel = width <= 760 ? "#alertBanner" : "#alertPhone";
+      await waitFor(() => page.eval<boolean>("!document.querySelector('" + sel + "').hidden"));
+      const result = await page.eval<any>("(() => { const box = document.querySelector('" + sel + "'); const g = box.querySelector('.alert-glyph'); const slot = g.parentElement; const label = box.querySelector('.alert-sim > span:last-child'); const s = slot.getBoundingClientRect(); const overlap = (a, b) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > 0.5 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 0.5; const targets = [label, box.querySelector('.alert-msg'), box.querySelector('.alert-close'), ...box.querySelectorAll('.alert-actions button, .alert-tabs:not([hidden])')]; const hits = targets.filter(e => overlap(s, e.getBoundingClientRect()) || overlap(g.getBoundingClientRect(), e.getBoundingClientRect())).map(e => e.className || e.id); return { hidden: g.getAttribute('aria-hidden'), attrs: [g.getAttribute('aria-label'), g.getAttribute('title'), g.querySelector('title')], position: getComputedStyle(g).position, clip: getComputedStyle(slot).overflow, gap: label.getBoundingClientRect().left - s.right, hits }; })()");
+      assert.equal(result.hidden, "true", String(width));
+      assert.deepEqual(result.attrs, [null, null, null]);
+      assert.notEqual(result.position, "absolute");
+      assert.equal(result.clip, "hidden");
+      assert.ok(result.gap >= 8 - 0.5, width + ": " + JSON.stringify(result));
+      assert.deepEqual(result.hits, [], width + ": " + JSON.stringify(result));
+    } finally { await page.close(); }
+  }
+  assert.deepEqual(pageErrors(), []);
+});
