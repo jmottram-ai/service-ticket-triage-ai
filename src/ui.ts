@@ -173,12 +173,15 @@ button.ro-create:hover{background:var(--low);filter:brightness(1.08)}
 .kpi-filter-note{font-size:13px}
 .kpi-btn{min-width:44px}
 .queue-collapsed-hide{display:none !important}
-.queue-slim{position:sticky;top:var(--site-header-h,0px);z-index:30;display:flex;align-items:center;gap:10px;max-width:calc(var(--page) - 2 * var(--gutter));width:calc(100% - 2 * var(--gutter));margin:8px auto 0;padding:6px 10px 6px 14px;background:var(--card);border:var(--border);border-radius:var(--radius);box-sizing:border-box}
+.queue-slim{position:sticky;top:var(--site-header-h,0px);z-index:30;display:flex;align-items:center;gap:10px;max-width:calc(var(--page) - 2 * var(--gutter));width:calc(100% - 2 * var(--gutter));margin:8px auto 0;padding:4px 14px 4px 4px;background:var(--card);border:var(--border);border-radius:var(--radius);box-sizing:border-box}
 .queue-slim[hidden]{display:none}
 @media(max-width:820px){.queue-slim{top:60px}}
 .queue-slim-label{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);flex:none}
 .queue-slim-item{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
-.queue-slim-toggle{flex:none;min-height:44px;min-width:44px;padding:4px 14px}
+.queue-slim-toggle{flex:none;display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;min-height:44px;min-width:44px;padding:0;border:1px solid var(--line-strong);border-radius:10px;background:var(--card2);color:var(--text);cursor:pointer}
+.queue-slim-toggle:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.queue-slim-caret{display:block;width:10px;height:10px;border-right:2.5px solid currentColor;border-bottom:2.5px solid currentColor;transform:rotate(-45deg);margin-left:-3px}
+.queue-slim-toggle[aria-expanded="true"] .queue-slim-caret{transform:rotate(45deg);margin:-4px 0 0}
 #workspaceHeading:focus{outline:2px solid var(--accent);outline-offset:3px}
 #workspaceHeading:focus:not(:focus-visible){outline:none}
 .queue-list{list-style:none;margin:10px 0 0;padding:0;display:flex;flex-direction:column;gap:6px;max-height:640px;overflow:auto}
@@ -234,9 +237,9 @@ button.ro-create:hover{background:var(--low);filter:brightness(1.08)}
   </div>
 </div>
 <div class="queue-slim" id="queueSlim" hidden>
+  <button type="button" class="queue-slim-toggle" id="queueSlimToggle" aria-expanded="false" aria-controls="queuePanel" aria-label="Show customer list"><span class="queue-slim-caret" aria-hidden="true"></span></button>
   <span class="queue-slim-label">Selected</span>
   <span class="queue-slim-item" id="queueSlimItem"></span>
-  <button type="button" class="small queue-slim-toggle" id="queueSlimToggle" aria-expanded="false" aria-controls="queuePanel">Show list</button>
 </div>
 <section id="queuePanel" class="queue-panel" aria-label="Service queue">
   <div class="queue-head">
@@ -752,10 +755,11 @@ button.ro-create:hover{background:var(--low);filter:brightness(1.08)}
     var bar = $('queueSlim');
     if (!bar) return;
     queueCollapsed = !!on;
-    bar.hidden = !queueCollapsed;
+    bar.hidden = queueCollapsed ? false : !slimActive;
     ['queuePanel', 'woBoard', 'roHistory'].forEach(function(id){ var el = $(id); if (el) el.classList.toggle('queue-collapsed-hide', queueCollapsed); });
     var toggle = $('queueSlimToggle');
     toggle.setAttribute('aria-expanded', queueCollapsed ? 'false' : 'true');
+    toggle.setAttribute('aria-label', queueCollapsed ? 'Show customer list' : 'Hide customer list');
     if (queueCollapsed && it) {
       var kind = it.status === 'New' ? 'New ticket' : it.status;
       $('queueSlimItem').textContent = (it.accountName ? it.accountName + ' · ' : '') + queueTitleFor(it) + ' · ' + kind;
@@ -790,10 +794,26 @@ button.ro-create:hover{background:var(--low);filter:brightness(1.08)}
       var match = allQueueItems().filter(function(x){ return label.indexOf((x.workOrder && x.workOrder.roNumber) || '#') === 0; })[0];
       id = match ? match.id : null;
     }
-    if (id) collapseForNewSelection(id);
+    if (!id) return;
+    var picked = findQueueItem(id);
+    if (picked && picked.status === 'New') { setSlimBar(true); collapseForNewSelection(id); }
+    else { setQueueCollapsed(false); setSlimBar(false); }
   }, true);
+  // The slim bar stays while a New ticket picked by the visitor is open, so the caret can fold the list again.
+  var slimActive = false;
+  function setSlimBar(on){
+    slimActive = !!on;
+    var bar = $('queueSlim');
+    if (bar && !queueCollapsed) bar.hidden = !slimActive;
+  }
   if ($('queueSlimToggle')) $('queueSlimToggle').addEventListener('click', function(){
     var id = currentQueueId;
+    if (!queueCollapsed) {
+      var cur = findQueueItem(id);
+      setQueueCollapsed(true, cur);
+      $('queueSlimToggle').focus({ preventScroll: true });
+      return;
+    }
     setQueueCollapsed(false);
     var row = id && document.querySelector('#queueList .queue-row[data-queue-id="' + id + '"] .queue-open');
     if (row) { row.scrollIntoView({ block: 'center', behavior: 'instant' }); row.focus({ preventScroll: true }); }

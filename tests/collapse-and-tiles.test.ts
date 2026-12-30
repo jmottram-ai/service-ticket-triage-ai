@@ -26,6 +26,8 @@ for (const width of [320, 390, 768, 1440]) {
       assert.ok(s.h >= 44 && s.w >= 44, JSON.stringify(s));
       assert.equal(s.panelHidden, true);
       assert.match(s.text, /New ticket/);
+      assert.equal(await page.eval<string>("document.getElementById('queueSlimToggle').getAttribute('aria-label')"), "Show customer list");
+      assert.equal(await page.eval<string>("document.getElementById('queueSlimToggle').textContent.trim()"), "");
       assert.equal(s.focus, "workspaceHeading");
       assert.ok(s.mainTop >= s.barBottom - 1, "workspace starts below the slim bar: " + JSON.stringify(s));
       assert.ok(s.mainTop < 400, "workspace is near the top: " + JSON.stringify(s));
@@ -34,7 +36,20 @@ for (const width of [320, 390, 768, 1440]) {
       await page.eval("document.getElementById('queueSlimToggle').click()");
       await page.eval(sleep(200));
       const back = await page.eval<any>("({ barHidden: document.getElementById('queueSlim').hidden, panelShown: getComputedStyle(document.getElementById('queuePanel')).display !== 'none', rows: document.querySelectorAll('#queueList .queue-row').length, expanded: document.getElementById('queueSlimToggle').getAttribute('aria-expanded') })");
-      assert.equal(back.barHidden, true);
+      // The slim bar stays, with the caret now pointing down, so the list can be folded again.
+      assert.equal(back.barHidden, false);
+      assert.equal(await page.eval<string>("document.getElementById('queueSlimToggle').getAttribute('aria-label')"), "Hide customer list");
+      await page.eval("document.getElementById('queueSlimToggle').click()");
+      await page.eval(sleep(200));
+      const again = await page.eval<any>("({ collapsed: document.getElementById('queuePanel').classList.contains('queue-collapsed-hide'), expanded: document.getElementById('queueSlimToggle').getAttribute('aria-expanded'), label: document.getElementById('queueSlimToggle').getAttribute('aria-label'), w: document.getElementById('queueSlimToggle').getBoundingClientRect().width, h: document.getElementById('queueSlimToggle').getBoundingClientRect().height, left: document.getElementById('queueSlimToggle').getBoundingClientRect().left < document.getElementById('queueSlimItem').getBoundingClientRect().left, text: document.getElementById('queueSlimItem').textContent })");
+      assert.equal(again.collapsed, true);
+      assert.equal(again.expanded, "false");
+      assert.equal(again.label, "Show customer list");
+      assert.ok(again.w >= 44 && again.h >= 44, JSON.stringify(again));
+      assert.equal(again.left, true);
+      assert.match(again.text, /New ticket/);
+      await page.eval("document.getElementById('queueSlimToggle').click()");
+      await page.eval(sleep(200));
       assert.equal(back.panelShown, true);
       assert.equal(back.rows, before);
       assert.equal(back.expanded, "true");
