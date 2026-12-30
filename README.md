@@ -1,12 +1,12 @@
-# Service Ticket & Quote Triage AI
+# Service Coordinator
 
-Service ticket triage AI for equipment parts and service desks. Paste a messy breakdown email, service request, or parts quote and get priority, category, probable parts, a next step, and a draft reply.
+Service Coordinator is a service ticket triage demo for equipment parts and service desks. Paste a messy breakdown email, service request, or parts quote and get priority, category, probable parts, a next step, and a draft reply.
 
 **Live demo:** [https://triage.jmottram-ai.com](https://triage.jmottram-ai.com)
 **Portfolio:** [https://jmottram-ai.com](https://jmottram-ai.com)
 **Write-up:** [How service ticket triage AI sorts a messy request](https://jmottram-ai.com/tools/service-ticket-triage/)
 
-![Triage result showing priority, probable parts, and a draft reply](docs/demo.gif)
+![Service Coordinator result showing priority, probable parts, and a draft reply](docs/demo.gif)
 
 All tickets, companies, equipment, and part numbers are synthetic.
 
@@ -75,7 +75,7 @@ Every ticket, work order and past repair order for one of the 26 known customers
 
 ## Suite bar and handoff banner
 
-A slim bar above the header links the three demos: Field Sales, Triage and Inventory. The current demo is marked. Links out to the other demos add `from=triage`.
+A slim bar above the header links the three demos: Field Sales, Service Coordinator and Inventory. The current demo is marked. Links out to the other demos add `from=triage`.
 
 Arriving with `?from=field-sales` or `?from=inventory` shows a dismissible banner naming that demo, with a link back. The older `?from=map` is also accepted and shown as Field Sales. Any other value is ignored and never written into the page. On an account page only one back link is shown: for Field Sales, the banner's link replaces **← Back to Field Sales** until the banner is dismissed.
 

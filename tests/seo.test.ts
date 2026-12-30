@@ -43,4 +43,7 @@ test("canonical has no query string, head tags meet length limits, JSON-LD is va
   const ld = JSON.parse(html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)?.[1] || "{}");
   assert.equal(ld["@type"], "SoftwareApplication");
   assert.equal(ld.url, "https://triage.jmottram-ai.com/");
+  assert.equal(ld.name, "Service Coordinator");
+  assert.equal(ld.alternateName, "Service Ticket Triage");
+  assert.match(desc, /service ticket triage/);
 });

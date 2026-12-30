@@ -2,7 +2,7 @@
   "name": "service-ticket-triage-ai",
   "version": "0.1.0",
   "private": true,
-  "description": "Service Ticket & Quote Triage AI: Cloudflare Worker + static UI that turns messy service emails and parts quote requests into structured triage. Zero-bill Demo Mode by default, optional BYOK live AI.",
+  "description": "Service Coordinator: Cloudflare Worker + static UI for service ticket triage that turns messy service emails and parts quote requests into structured triage. Zero-bill Demo Mode by default, optional BYOK live AI.",
   "type": "module",
   "license": "MIT",
   "scripts": {

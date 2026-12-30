@@ -1,4 +1,4 @@
-import { APP_NAME, APP_PLAIN_NAME, APP_SHORT_NAME } from "./brand.ts";
+import { APP_ALTERNATE_NAME, APP_NAME, APP_SEARCH_DESCRIPTION, APP_SHORT_NAME, APP_STRUCTURED_DESCRIPTION } from "./brand.ts";
 import { SUMMARY_TILES_JS, summaryCounts, summaryTilesHtml } from "./summary-tiles.ts";
 import { THEME_CSS } from "./theme.ts";
 import { HOME_SCREEN_HEAD } from "./home-screen.ts";
@@ -20,7 +20,7 @@ export let UI_HTML = String.raw`<!doctype html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>__APP_SHORT__ | Jason Mottram</title>
-<meta name="description" content="__APP_PLAIN__: paste a messy breakdown email, service request, or parts quote and get priority, probable parts, next step, and a draft reply." />
+<meta name="description" content="__APP_DESC__" />
 <link rel="canonical" href="https://triage.jmottram-ai.com/" />
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%231f4e79'/%3E%3Crect x='3' y='3' width='58' height='58' rx='10' fill='none' stroke='%2338bdf8' stroke-width='3'/%3E%3Ctext x='32' y='42' font-family='Arial,sans-serif' font-size='26' font-weight='700' fill='%23ffffff' text-anchor='middle'%3EJM%3C/text%3E%3C/svg%3E" />
 <!-- Open Graph / LinkedIn link preview -->
@@ -28,27 +28,28 @@ export let UI_HTML = String.raw`<!doctype html>
 <meta property="og:site_name" content="Jason Mottram · Applied AI Portfolio" />
 <meta property="og:url" content="https://triage.jmottram-ai.com/" />
 <meta property="og:title" content="__APP_SHORT__ | Jason Mottram" />
-<meta property="og:description" content="__APP_PLAIN__: paste a messy breakdown email, service request, or parts quote and get priority, probable parts, next step, and a draft reply." />
-<meta property="og:image" content="https://triage.jmottram-ai.com/og-preview.png?v=3e1c6a48a835" />
+<meta property="og:description" content="__APP_DESC__" />
+<meta property="og:image" content="https://triage.jmottram-ai.com/og-preview.png?v=6b6ab5f8231e" />
 <meta property="og:image:type" content="image/png" />
 <meta property="og:image:width" content="1200" />
 <meta property="og:image:height" content="630" />
-<meta property="og:image:alt" content="Triage result showing priority, category, and equipment summary" />
+<meta property="og:image:alt" content="Service Coordinator result showing priority, category, and equipment summary" />
 <meta name="twitter:card" content="summary_large_image" />
 <meta name="twitter:title" content="__APP_SHORT__ | Jason Mottram" />
-<meta name="twitter:description" content="__APP_PLAIN__: paste a messy breakdown email, service request, or parts quote and get priority, probable parts, next step, and a draft reply." />
-<meta name="twitter:image" content="https://triage.jmottram-ai.com/og-preview.png?v=3e1c6a48a835" />
-<meta name="twitter:image:alt" content="Triage result showing priority, category, and equipment summary" />
+<meta name="twitter:description" content="__APP_DESC__" />
+<meta name="twitter:image" content="https://triage.jmottram-ai.com/og-preview.png?v=6b6ab5f8231e" />
+<meta name="twitter:image:alt" content="Service Coordinator result showing priority, category, and equipment summary" />
 <meta name="author" content="Jason Mottram" />
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
   "@type": "SoftwareApplication",
   "name": "__APP_JSON__",
+  "alternateName": "__APP_ALT__",
   "url": "https://triage.jmottram-ai.com/",
   "applicationCategory": "BusinessApplication",
   "operatingSystem": "Web",
-  "description": "__APP_PLAIN__ that turns a messy breakdown email, service request, or parts quote into priority, category, probable parts, a next step, and a draft reply. Synthetic data.",
+  "description": "__APP_JSON_DESC__",
   "author": { "@type": "Person", "@id": "https://jmottram-ai.com/#jason", "name": "Jason Mottram", "url": "https://jmottram-ai.com/" },
   "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
 }
@@ -765,7 +766,7 @@ button.ro-create:hover{background:var(--low);filter:brightness(1.08)}
     $('roAccount').textContent = ro.accountName;
     $('roEquip').textContent = ro.equipment;
     $('roPriority').textContent = (ro.priority ? ro.priority + ' · ' : '') + ro.category;
-    $('roSource').textContent = accountLink && accountLink.accountId ? 'Field Sales account link' : 'Triage workspace';
+    $('roSource').textContent = accountLink && accountLink.accountId ? 'Field Sales account link' : 'Service Coordinator';
     $('roComplaint').textContent = ro.complaint;
     $('roComplaintSource').textContent = ro.complaintSource === 'live-ai-summary' ? 'Complaint summarized by Live AI from the ticket notes.' : 'Complaint summarized in Demo Mode from the ticket notes.';
     var flag = $('roWarranty');
@@ -916,7 +917,9 @@ const withSuite = (html: string, top: string) => html.replace("<!--__SUITE_HTML_
 UI_HTML = UI_HTML.replace("/*__FILTER_CSS__*/", () => CUSTOMER_FILTER_CSS).replace("/*__FILTER_JS__*/", () => CUSTOMER_FILTER_JS).replace("<!--__HISTORY_DATA__-->", () => historyScript());
 const attr = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");
 UI_HTML = UI_HTML.replace(/__APP_NAME__/g, () => attr(APP_NAME)).replace(/__APP_SHORT__/g, () => attr(APP_SHORT_NAME))
-  .replace(/__APP_PLAIN__/g, () => attr(APP_PLAIN_NAME)).replace('"__APP_JSON__"', () => JSON.stringify(APP_NAME).replace(/</g, "\\u003c"));
+  .replace(/__APP_DESC__/g, () => attr(APP_SEARCH_DESCRIPTION)).replace(/__APP_JSON_DESC__/g, () => attr(APP_STRUCTURED_DESCRIPTION))
+  .replace('"__APP_JSON__"', () => JSON.stringify(APP_NAME).replace(/</g, "\\u003c"))
+  .replace('"__APP_ALT__"', () => JSON.stringify(APP_ALTERNATE_NAME).replace(/</g, "\\u003c"));
 // Tokens go first so the base styles can use them; everything else in the theme goes last.
 const rootEnd = THEME_CSS.indexOf("html{");
 UI_HTML = UI_HTML.replace("/*__THEME_ROOT__*/", () => THEME_CSS.slice(0, rootEnd)).replace("/*__THEME_CSS__*/", () => THEME_CSS.slice(rootEnd)).replace("/*__TILES_JS__*/", () => SUMMARY_TILES_JS);

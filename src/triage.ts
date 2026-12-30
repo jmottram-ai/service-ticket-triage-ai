@@ -1,5 +1,5 @@
 /**
- * Service Ticket & Quote Triage AI: core triage logic.
+ * Service Coordinator: core triage logic.
  *
  * Two engines produce the same structured result:
  *  - demoTriage(): deterministic rule + template engine. No API key, no cost.
