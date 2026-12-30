@@ -307,8 +307,7 @@ button.ro-create:hover{background:var(--low);filter:brightness(1.08)}
     <div class="muted"><span id="count">0</span> / 8000 characters</div>
     <div id="ticketTools" class="ticket-tools" hidden>
       <div class="warranty-toggle"><label><input type="checkbox" id="ticketWarranty"> Warranty</label></div>
-      <div class="cust-pref"><label for="ticketPref">Customer preference</label><select id="ticketPref"><option>Text</option><option>Email</option><option>Both</option></select></div>
-      <button type="button" class="small" id="ticketSendUpdate">Send customer update (simulated)</button>
+      <div class="send-row"><button type="button" class="small" id="ticketSendUpdate">Send customer update (simulated)</button><span class="cust-pref cust-pref-compact"><label for="ticketPref" class="sr-only">Customer preference</label><select id="ticketPref" aria-label="Customer preference" title="Customer preference"><option>Text</option><option>Email</option><option>Both</option></select></span></div>
       <div class="cust-log" id="custLogTicket"></div>
     </div>
     <button class="primary" id="run">Triage ticket</button>
@@ -371,10 +370,9 @@ button.ro-create:hover{background:var(--low);filter:brightness(1.08)}
           <div class="muted" style="margin-top:6px">Quantities only. This demo shows no pricing, rates, or totals.</div>
           <div id="woExtras">
             <div class="warranty-toggle"><label><input type="checkbox" id="woWarranty"> Warranty</label></div>
-            <div class="cust-pref"><label for="woPref">Customer preference</label><select id="woPref"><option>Text</option><option>Email</option><option>Both</option></select></div>
             <div class="wo-extra"><label for="woApptDate">Appointment date</label><input type="date" id="woApptDate"><label for="woApptWindow">Time window</label><select id="woApptWindow"><option value="">Choose a window</option><option>Morning</option><option>Afternoon</option><option>Late afternoon</option></select><button type="button" class="small" id="woSaveAppt">Save appointment</button></div>
             <div class="wo-extra"><label for="woTech">Technician</label><select id="woTech"><option value="">No technician yet</option><option>Alex Rivera</option><option>Sam Chen</option><option>Jordan Hale</option></select></div>
-            <div class="alert-wo-actions wo-extra"><button type="button" class="small" id="woOnTheWay">Tech on the way</button><button type="button" class="small" id="woSendEstimate">Send estimate for approval</button><button type="button" class="small" id="woViewApproval" hidden>View approval request</button><button type="button" class="small" id="woSendUpdate">Send customer update (simulated)</button></div>
+            <div class="alert-wo-actions wo-extra"><button type="button" class="small" id="woOnTheWay">Tech on the way</button><button type="button" class="small" id="woSendEstimate">Send estimate for approval</button><button type="button" class="small" id="woViewApproval" hidden>View approval request</button><button type="button" class="small" id="woSendUpdate">Send customer update (simulated)</button><span class="cust-pref cust-pref-compact"><label for="woPref" class="sr-only">Customer preference</label><select id="woPref" aria-label="Customer preference" title="Customer preference"><option>Text</option><option>Email</option><option>Both</option></select></span></div>
             <div class="cust-log" id="custLog"></div>
           </div>
         </div>

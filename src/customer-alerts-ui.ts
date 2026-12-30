@@ -32,6 +32,10 @@ export const CUSTOMER_ALERTS_CSS = String.raw`/* customer alerts */
 .cust-log li{margin:0 0 8px}
 .cust-log .sim-tag{display:inline-block;margin-left:6px;font-size:11px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
 .ticket-tools{margin-top:10px}
+.send-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
+.cust-pref-compact{margin-top:0;gap:0;flex:none}
+.cust-pref-compact select{min-height:32px;height:32px;padding:2px 6px;font-size:12.5px;max-width:96px}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 .alert-layer{position:fixed;inset:0;pointer-events:none;z-index:45}
 .alert-phone,.alert-banner,.alert-tab{pointer-events:auto}
 .alert-phone{position:fixed;right:16px;bottom:16px;width:280px;max-width:calc(100vw - 24px);background:#0b1220;color:#e8eef8;border:2px solid #d7e3f4;border-radius:28px;padding:18px 14px 14px;box-shadow:0 12px 32px rgba(0,0,0,.45);opacity:0;transform:translateY(24px);transition:transform .35s ease,opacity .35s ease}
