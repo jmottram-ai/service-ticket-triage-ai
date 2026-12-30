@@ -8,11 +8,11 @@
  * itself when the server did not, so static sites work too.
  */
 
-export interface SuiteApp { id: string; label: string; url: string; keepsAccount: boolean }
+export interface SuiteApp { id: string; label: string; fullName?: string; url: string; keepsAccount: boolean }
 
 // People is live at people.jmottram-ai.com.
 export const PEOPLE_LIVE: boolean = true;
-const PEOPLE: SuiteApp = { id: "people", label: "People", url: "https://people.jmottram-ai.com/", keepsAccount: false };
+const PEOPLE: SuiteApp = { id: "people", label: "Engagement", fullName: "Employee Engagement", url: "https://people.jmottram-ai.com/", keepsAccount: false };
 
 export const SUITE_APPS: SuiteApp[] = [
   { id: "field-sales", label: "Field Sales", url: "https://map.jmottram-ai.com/", keepsAccount: true },
@@ -47,8 +47,8 @@ export function suiteBarHtml(current: string, peopleLive = PEOPLE_LIVE): string 
 export function handoffHtml(from: SuiteApp, accountId: string | null, ownBack = false): string {
   const back = accountId && from.keepsAccount ? withParam(from.url, "account", accountId) : from.url;
   return '<div class="suite-handoff" id="suiteHandoff" role="region" aria-label="Handoff" data-from="' + from.id + '">' +
-    '<span class="suite-handoff-text">You came here from <strong>' + from.label + "</strong></span>" +
-    (ownBack ? "" : '<a class="suite-back" href="' + esc(back) + '">← Back to ' + from.label + "</a>") +
+    '<span class="suite-handoff-text">You came here from <strong>' + (from.fullName || from.label) + "</strong></span>" +
+    (ownBack ? "" : '<a class="suite-back" href="' + esc(back) + '">← Back to ' + (from.fullName || from.label) + "</a>") +
     '<button type="button" class="suite-dismiss" id="suiteDismiss" aria-label="Dismiss this message">×</button></div>';
 }
 
@@ -83,7 +83,7 @@ a.suite-item:hover{background:rgba(255,255,255,.1);color:#fff}
 @media(max-width:820px){.suite-bar{padding-left:0;padding-right:0}.suite-bar ul{display:flex;flex-wrap:nowrap;width:100%}.suite-bar li{display:flex;flex:1 1 auto;min-width:44px;box-sizing:border-box}.suite-item{box-sizing:border-box;flex:1 1 auto;min-width:44px;min-height:44px;padding:0 4px;font-size:13px;letter-spacing:normal;white-space:nowrap}}
 @media(max-width:560px){.suite-item{font-size:12px;padding:0 1px;letter-spacing:-.15px}}
 @media(max-width:359px){.suite-item{font-size:11px;padding:0;letter-spacing:-.3px}}
-@media(max-width:339px){
+@media(max-width:379px){
  .suite-bar ul{display:grid;grid-template-columns:repeat(20,minmax(0,1fr))}
  .suite-bar li{min-width:44px}
  .suite-bar li:nth-child(1){grid-column:span 6}
@@ -130,4 +130,4 @@ const SUITE_BAR_JS_TEMPLATE = String.raw`(function(){
 `;
 
 export const SUITE_BAR_JS = SUITE_BAR_JS_TEMPLATE.replace("__PEOPLE_CLIENT__", () =>
-  (PEOPLE_LIVE ? ", 'people': ['People', 'https://people.jmottram-ai.com/']" : "") + ", 'marketing': ['Marketing', 'https://marketing.jmottram-ai.com/']");
+  (PEOPLE_LIVE ? ", 'people': ['Employee Engagement', 'https://people.jmottram-ai.com/']" : "") + ", 'marketing': ['Marketing', 'https://marketing.jmottram-ai.com/']");

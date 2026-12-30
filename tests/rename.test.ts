@@ -135,7 +135,7 @@ test("browser: the suite bar fits at 320px and 360px without sideways overflow",
       assert.ok(r.sw <= r.vw, JSON.stringify(r));
       assert.equal(r.overflow, false, JSON.stringify(r));
       assert.ok(r.min >= minPx, JSON.stringify(r));
-      assert.deepEqual(r.labels, ["Field Sales", "Service Coordinator", "Inventory", "People", "Marketing"]);
+      assert.deepEqual(r.labels, ["Field Sales", "Service Coordinator", "Inventory", "Engagement", "Marketing"]);
     } finally { await page.close(); }
   }
   assert.deepEqual(pageErrors(), []);
