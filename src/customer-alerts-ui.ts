@@ -303,6 +303,12 @@ export const CUSTOMER_ALERTS_JS = String.raw`(function(){
       if (!isWorkOrderItem(it) || it.status === 'Closed') return false;
       if (filter === 'noupdate' && !overdueOf(it)) return false;
       if (filter === 'warranty' && !warrantyOf(it)) return false;
+      var tile = $('queueStatusFilter') ? $('queueStatusFilter').value : '';
+      if (tile === 'opentickets' || tile === 'newtickets') return false;
+      if (tile === 'wo:Waiting for Parts' || tile === 'wo:Waiting for Approval' || tile === 'completeopen') {
+        if (woStatusOf(it) !== (tile === 'completeopen' ? 'Complete, waiting to close' : tile.slice(3))) return false;
+      }
+      if (tile === 'noupdate' && !overdueOf(it)) return false;
       return true;
     }).forEach(function(it){
       var li = document.createElement('li'); li.className = 'wo-board-row';
@@ -496,7 +502,7 @@ export const CUSTOMER_ALERTS_JS = String.raw`(function(){
   document.addEventListener('keydown', function(e){ if (e.key === 'Escape' && showing) closeAlert(); });
 
   window.__serviceAlerts = {
-    fire: fireAlert, approve: approveEstimate, overdueCount: overdueCount, ageHoursOf: ageHoursOf, warrantyOf: warrantyOf,
+    fire: fireAlert, approve: approveEstimate, overdueCount: overdueCount, overdueOf: overdueOf, ageHoursOf: ageHoursOf, warrantyOf: warrantyOf,
     snap: snap, maybeAlert: maybeAlert, queueStore: function(){ return queueStore; }
   };
 

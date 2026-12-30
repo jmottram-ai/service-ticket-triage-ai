@@ -166,6 +166,12 @@ button.ro-create:hover{background:var(--low);filter:brightness(1.08)}
 .kpi-btn[aria-pressed="true"]{background:var(--selected,rgba(56,189,248,.14));box-shadow:inset 0 0 0 2px var(--accent)}
 .kpi.k-new::before{background:var(--accent)}
 .kpi.k-complete::before{background:var(--low)}
+.kpi-all-wrap{grid-column:1/-1;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.kpi-all{min-height:44px;min-width:64px;padding:6px 18px;border:var(--border);border-radius:999px;background:var(--card);color:var(--text);font:inherit;font-weight:700;cursor:pointer}
+.kpi-all[aria-pressed="true"]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.kpi-all:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.kpi-filter-note{font-size:13px}
+.kpi-btn{min-width:44px}
 .queue-collapsed-hide{display:none !important}
 .queue-slim{position:sticky;top:var(--site-header-h,0px);z-index:30;display:flex;align-items:center;gap:10px;max-width:calc(var(--page) - 2 * var(--gutter));width:calc(100% - 2 * var(--gutter));margin:8px auto 0;padding:6px 10px 6px 14px;background:var(--card);border:var(--border);border-radius:var(--radius);box-sizing:border-box}
 .queue-slim[hidden]{display:none}
@@ -245,6 +251,8 @@ button.ro-create:hover{background:var(--low);filter:brightness(1.08)}
         <option value="open" selected>Open (tickets + work orders)</option>
         <option value="all">All statuses</option>
         <option value="New">New</option>
+        <option value="opentickets">Open tickets</option>
+        <option value="openwos">Open work orders</option>
         <option value="newtickets">New Tickets</option>
         <option value="completeopen">Complete, waiting to close</option>
         <option value="Triaged">Triaged</option>
@@ -589,6 +597,8 @@ button.ro-create:hover{background:var(--low);filter:brightness(1.08)}
       if (filter === 'all') return true;
       if (filter === 'open') return it.status !== 'Closed';
       if (filter === 'newtickets') return it.status === 'New';
+      if (filter === 'opentickets') return it.status !== 'Closed' && it.status !== 'Converted to WO';
+      if (filter === 'openwos') return it.status === 'Converted to WO';
     if (filter === 'completeopen') return isWorkOrderItem(it) && it.status === 'Converted to WO' && woStatusOf(it) === 'Complete, waiting to close';
     if (filter === 'warranty') return !!(it.warranty || (it.workOrder && it.workOrder.warranty && it.workOrder.warranty.flagged));
       if (filter === 'noupdate') return it.status !== 'Closed' && (it.lastCustomerUpdateAt ? ((Date.now() - it.lastCustomerUpdateAt) / 3600000) >= (queueStore.warnHours || 24) : (it.seedAgeHours || 0) >= (queueStore.warnHours || 24));

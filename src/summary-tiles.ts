@@ -2,11 +2,11 @@
 import { WO_STATUSES, openBreakdownFor, type QueueItem } from "./queue.ts";
 
 const TILES = [
-  { id: "kpiTickets", cls: "", label: "Open tickets" },
-  { id: "kpiWorkOrders", cls: " k-wo", label: "Open work orders" },
-  { id: "kpiParts", cls: " k-parts", label: "Waiting for parts" },
-  { id: "kpiApproval", cls: " k-approval", label: "Waiting for approval" },
-  { id: "kpiNoUpdate", cls: " k-noupdate", label: "No customer update" },
+  { id: "kpiTickets", cls: "", label: "Open tickets", filter: "opentickets" },
+  { id: "kpiWorkOrders", cls: " k-wo", label: "Open work orders", filter: "openwos" },
+  { id: "kpiParts", cls: " k-parts", label: "Waiting for parts", filter: "wo:Waiting for Parts" },
+  { id: "kpiApproval", cls: " k-approval", label: "Waiting for approval", filter: "wo:Waiting for Approval" },
+  { id: "kpiNoUpdate", cls: " k-noupdate", label: "No customer update", filter: "noupdate" },
   { id: "kpiNewTickets", cls: " k-new", label: "New Tickets", filter: "newtickets" },
   { id: "kpiCompleteOpen", cls: " k-complete", label: "Complete, waiting to close", filter: "completeopen" },
 ];
@@ -52,10 +52,9 @@ const EARLY_TILES_JS = String.raw`<script>(function(){
 
 export function summaryTilesHtml(counts: number[], items: QueueItem[] = [], accountId: string | null = null): string {
   const seed = JSON.stringify({ account: accountId, items: items.filter((i) => !accountId || i.accountId === accountId).map((i) => [i.id, codeOf(i)]) }).replace(/</g, "\\u003c");
-  return '<dl class="kpis" id="summaryTiles" aria-label="Queue summary">' + TILES.map((t, i) =>
-    ((t as { filter?: string }).filter
-      ? '<div class="kpi kpi-filter' + t.cls + '"><button type="button" class="kpi-btn" data-filter="' + (t as { filter?: string }).filter + '" aria-pressed="false"><span class="label">' + t.label + '</span><span class="value" id="' + t.id + '">' + (counts[i] ?? 0) + "</span></button></div>"
-      : '<div class="kpi' + t.cls + '"><dt class="label">' + t.label + '</dt><dd class="value" id="' + t.id + '">' + counts[i] + "</dd></div>")).join("") + "</dl>" +
+  return '<div class="kpis" id="summaryTiles" role="group" aria-label="Queue summary. Each category filters the list.">' + TILES.map((t, i) =>
+    '<div class="kpi kpi-filter' + t.cls + '"><button type="button" class="kpi-btn" data-filter="' + t.filter + '" aria-pressed="false"><span class="label">' + t.label + '</span><span class="value" id="' + t.id + '">' + (counts[i] ?? 0) + "</span></button></div>").join("") +
+    '<div class="kpi-all-wrap"><button type="button" class="kpi-all" id="kpiAll" aria-pressed="true">All</button><span class="muted kpi-filter-note" id="kpiFilterNote" role="status"></span></div></div>' +
     '<script type="application/json" id="summary-seed">' + seed + "</script>" + EARLY_TILES_JS;
 }
 
@@ -69,6 +68,19 @@ export const SUMMARY_TILES_JS = String.raw`(function(){
     });
     var v = { kpiTickets: b.tickets, kpiWorkOrders: b.workOrders, kpiParts: n['Waiting for Parts'] || 0, kpiApproval: n['Waiting for Approval'] || 0 };
     Object.keys(v).forEach(function(k){ var el = $(k); if (el && el.textContent !== String(v[k])) el.textContent = v[k]; });
+    // Closed work orders still carry their last status; only open ones are counted above.
+    var late = 0;
+    allQueueItems().forEach(function(it){
+      if (queueAccountId && it.accountId !== queueAccountId) return;
+      if (it.status !== 'Closed' && window.__serviceAlerts && window.__serviceAlerts.overdueOf && window.__serviceAlerts.overdueOf(it)) late++;
+    });
+    var nu = $('kpiNoUpdate');
+    if (nu && window.__serviceAlerts && nu.textContent !== String(late)) nu.textContent = String(late);
+  }
+  var TILE_FILTERS = ['opentickets', 'openwos', 'wo:Waiting for Parts', 'wo:Waiting for Approval', 'noupdate', 'newtickets', 'completeopen'];
+  function tileLabel(f){
+    var btn = document.querySelector('.kpi-btn[data-filter="' + f + '"] .label');
+    return btn ? btn.textContent : '';
   }
   function paintNew(){
     var nw = 0, done = 0;
@@ -81,22 +93,36 @@ export const SUMMARY_TILES_JS = String.raw`(function(){
     if (a && a.textContent !== String(nw)) a.textContent = String(nw);
     if (b2 && b2.textContent !== String(done)) b2.textContent = String(done);
     var f = $('queueStatusFilter') ? $('queueStatusFilter').value : '';
+    var active = TILE_FILTERS.indexOf(f) >= 0;
     Array.prototype.forEach.call(document.querySelectorAll('.kpi-btn'), function(btn){
       btn.setAttribute('aria-pressed', btn.getAttribute('data-filter') === f ? 'true' : 'false');
     });
+    var all = $('kpiAll');
+    if (all) all.setAttribute('aria-pressed', active ? 'false' : 'true');
+    var note = $('kpiFilterNote');
+    if (note) {
+      var text = active ? 'Showing: ' + tileLabel(f) : '';
+      if (note.textContent !== text) note.textContent = text;
+    }
+  }
+  function setFilter(f){
+    var sel = $('queueStatusFilter');
+    if (!sel) return;
+    sel.value = f;
+    sel.dispatchEvent(new Event('change', { bubbles: true }));
+    paintNew();
   }
   Array.prototype.forEach.call(document.querySelectorAll('.kpi-btn'), function(btn){
     btn.addEventListener('click', function(){
       var sel = $('queueStatusFilter');
       if (!sel) return;
       var f = btn.getAttribute('data-filter');
-      sel.value = sel.value === f ? 'open' : f;
-      sel.dispatchEvent(new Event('change', { bubbles: true }));
-      paintNew();
+      setFilter(sel.value === f ? 'open' : f);
       var panel = $('queuePanel');
       if (panel && !panel.classList.contains('queue-collapsed-hide')) panel.scrollIntoView({ block: 'start', behavior: 'instant' });
     });
   });
+  if ($('kpiAll')) $('kpiAll').addEventListener('click', function(){ setFilter('open'); });
   if ($('queueStatusFilter')) $('queueStatusFilter').addEventListener('change', function(){ setTimeout(paintNew, 0); });
   var draw = renderQueue;
   renderQueue = function(){ draw(); paint(); paintNew(); };
