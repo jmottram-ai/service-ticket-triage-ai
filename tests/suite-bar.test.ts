@@ -14,9 +14,9 @@ test("suite bar lists the five demos in order and marks the current one", async 
   assert.match(html, /<span class="suite-item suite-current" aria-current="page">Service Coordinator<\/span>/);
   assert.ok(html.includes('href="https://map.jmottram-ai.com/?from=triage">Field Sales'));
   assert.equal((html.match(/class="suite-item/g) ?? []).length, 5);
-  assert.ok(html.includes('href="https://inventory.jmottram-ai.com/?from=triage">Inventory'));
-  assert.match(suiteBarHtml("inventory"), /aria-current="page">Inventory/);
-  for (const a of SUITE_APPS) assert.ok(SUITE_BAR_JS.includes("'" + a.id + "': ['" + a.label + "', '" + a.url + "']"));
+  assert.ok(html.includes('href="https://inventory.jmottram-ai.com/?from=triage" title="Parts Inventory &amp; Controls" aria-label="Parts Inventory &amp; Controls">Inventory'));
+  assert.match(suiteBarHtml("inventory"), /aria-current="page" title="Parts Inventory &amp; Controls" aria-label="Parts Inventory &amp; Controls">Inventory/);
+  for (const a of SUITE_APPS) assert.ok(SUITE_BAR_JS.includes("'" + a.id + "': ['" + (a.fullName || a.label) + "', '" + a.url + "']"));
   assert.doesNotMatch(SUITE_BAR_CSS, /position:\s*(fixed|sticky)/);
 });
 
@@ -27,8 +27,8 @@ test("only known ?from= values show a banner, and raw values are never echoed", 
     assert.equal(await getHtml("/?from=" + encodeURIComponent(bad)), UI_HTML);
   }
   const inv = handoff(await getHtml("/?from=inventory"));
-  assert.match(inv, /You came here from <strong>Inventory<\/strong>/);
-  assert.match(inv, /href="https:\/\/inventory\.jmottram-ai\.com\/">← Back to Inventory/);
+  assert.match(inv, /You came here from <strong>Parts Inventory & Controls<\/strong>/);
+  assert.match(inv, /href="https:\/\/inventory\.jmottram-ai\.com\/">← Back to Parts Inventory & Controls/);
   const old = handoff(await getHtml("/?from=map"));
   assert.match(old, /from <strong>Field Sales<\/strong>/);
   assert.match(old, /← Back to Field Sales/);

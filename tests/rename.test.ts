@@ -50,7 +50,7 @@ test("the triage step keeps its name, and saved queues and handoff ids stay the 
   assert.match(html, /<option value="Triaged">Triaged<\/option>/);
   assert.ok(html.includes("triage-queue-v1"));
   assert.ok(html.includes('href="https://map.jmottram-ai.com/?from=triage">Field Sales'));
-  assert.ok(html.includes('href="https://inventory.jmottram-ai.com/?from=triage">Inventory'));
+  assert.ok(html.includes('href="https://inventory.jmottram-ai.com/?from=triage" title="Parts Inventory &amp; Controls" aria-label="Parts Inventory &amp; Controls">Inventory'));
   assert.ok(html.includes('href="https://triage.jmottram-ai.com/"'));
   assert.ok(html.includes('href="https://jmottram-ai.com/tools/service-ticket-triage/"'));
 });
@@ -110,8 +110,8 @@ test("the live address still returns 200, and ?account= and ?from= still work", 
   assert.match(account, /Heartland Earthworks/);
   assert.match(account, /id="accountBanner"/);
   const from = await getHtml("/?from=inventory");
-  assert.match(from, /You came here from <strong>Inventory<\/strong>/);
-  assert.match(from, /← Back to Inventory/);
+  assert.match(from, /You came here from <strong>Parts Inventory & Controls<\/strong>/);
+  assert.match(from, /← Back to Parts Inventory & Controls/);
 });
 
 test("browser: the suite bar fits at 320px and 360px without sideways overflow", async (t) => {
