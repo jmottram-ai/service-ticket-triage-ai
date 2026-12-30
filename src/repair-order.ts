@@ -1,5 +1,5 @@
 /**
- * Simulated Repair Order (RO) view for the Service Ticket Triage demo.
+ * Simulated Repair Order (RO) view for the Service Coordinator demo.
  *
  * HARD REQUIREMENT (Jason): the ticket must NOT auto-create the work order/RO.
  * Loading, triaging, or deep-linking a ticket never creates one. The ticket shows

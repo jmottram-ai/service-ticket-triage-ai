@@ -8,8 +8,8 @@ export const WHATS_NEW = {
   date: "Dec 30",
   // Add newer release notes above this one, three lines at most.
   notes: [
+    "This is the Service Ticket Triage demo under a new name: Service Coordinator.",
     "Filter the queue by customer to see their open work and past repair orders with complaint, cause and correction.",
-    "Go from any of those customers' tickets or work orders straight to their CRM record.",
     "Turn any triaged ticket into a simulated repair order, with the complaint filled in and space for your technician's cause and correction.",
   ],
 };

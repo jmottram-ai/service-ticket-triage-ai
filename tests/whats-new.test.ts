@@ -11,8 +11,8 @@ import { WHATS_NEW, whatsNewHtml } from "../src/whats-new.ts";
 // Update these two constants together with WHATS_NEW in src/whats-new.ts.
 const EXPECTED_DATE = "Dec 30";
 const EXPECTED_NOTES = [
+  "This is the Service Ticket Triage demo under a new name: Service Coordinator.",
   "Filter the queue by customer to see their open work and past repair orders with complaint, cause and correction.",
-  "Go from any of those customers' tickets or work orders straight to their CRM record.",
   "Turn any triaged ticket into a simulated repair order, with the complaint filled in and space for your technician's cause and correction.",
 ];
 
@@ -28,6 +28,7 @@ test("what's new button shows the release date and up to three plain notes", asy
     assert.ok(html.includes("<li>" + n + "</li>"), n);
     assert.doesNotMatch(n, /\bPR\b|#\d|\b(API|deploy|commit|merge|CSP|JSON|frontend|backend)\b/i);
   }
+  assert.match(WHATS_NEW.notes[0], /Service Ticket Triage demo under a new name: Service Coordinator/);
   assert.match(WHATS_NEW.notes.join(" "), /simulated repair order/i);
   assert.doesNotMatch(html, /__WHATS_NEW_/);
   assert.ok(whatsNewHtml({ date: "Jan 1", notes: ["<b>x</b>"] }).includes("&lt;b&gt;x&lt;/b&gt;"));

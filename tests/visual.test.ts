@@ -13,7 +13,7 @@ const set = (id: string, v: string) => "(() => { const s = document.getElementBy
 
 test("one product name feeds the header, title, meta tags and structured data", async () => {
   const html = await getHtml();
-  assert.ok(html.includes("<h1>" + APP_NAME.replace("&", "&amp;") + "</h1>"));
+  assert.ok(html.includes("<h1>" + APP_NAME.replace(/&/g, "&amp;") + "</h1>"));
   assert.ok(html.includes("<title>" + APP_SHORT_NAME + " | "));
   assert.ok(html.includes('property="og:title" content="' + APP_SHORT_NAME + " | "));
   assert.ok(html.includes('name="twitter:title" content="' + APP_SHORT_NAME + " | "));

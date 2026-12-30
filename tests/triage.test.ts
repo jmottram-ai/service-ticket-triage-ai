@@ -181,7 +181,7 @@ test("GET / serves the UI", async () => {
   assert.equal(res.status, 200);
   assert.match(res.headers.get("content-type") ?? "", /text\/html/);
   const html = await res.text();
-  assert.match(html, /Service Ticket &amp; Quote Triage AI/);
+  assert.match(html, /Service Coordinator/);
   assert.match(html, /<\/script>/);
 });
 
@@ -254,7 +254,7 @@ test("GET /sitemap.xml, /robots.txt, and / include SEO metadata and HSTS", async
   assert.equal(home.status, 200);
   assert.match(home.headers.get("strict-transport-security") ?? "", /max-age=31536000/);
   const html = await home.text();
-  assert.ok(html.includes("<title>Service Ticket Triage AI | Jason Mottram</title>"));
+  assert.ok(html.includes("<title>Service Coordinator | Jason Mottram</title>"));
   assert.ok(html.includes('rel="canonical" href="https://triage.jmottram-ai.com/"'));
   assert.ok(html.includes('application/ld+json'));
 });
