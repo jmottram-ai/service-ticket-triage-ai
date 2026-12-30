@@ -50,8 +50,9 @@ After a ticket is triaged, the results column shows a **Simulated Repair Order**
 | 3 Cs: Complaint | Filled in only when **Create Work Order** is clicked. A concise one-sentence summary of the customer's ticket notes, not a raw copy. Demo Mode uses a deterministic, zero-cost summarizer; Live AI (BYOK) may supply its summary, with the Demo Mode summarizer as the fallback |
 | 3 Cs: Cause | Starts blank; editable field for the technician (kept only for the browser session) |
 | 3 Cs: Correction | Starts blank; editable field for the technician (kept only for the browser session) |
-| Lifecycle stage tracker | Intake → Estimate → Customer Approval → Scheduled → Invoiced, starting at Intake, with a simulated **Advance stage** button |
-| Warranty flag | Flagged when the ticket is a warranty request or mentions warranty; otherwise "none detected" |
+| Lifecycle stage tracker | Intake → Estimate → Customer Approval → Scheduled → Invoiced. The tracker is read-only and follows the work order status dropdown and customer approval; changes survive a reload. Intake, Estimate and Customer Approval map to Waiting for Approval; Scheduled maps to Tech Assigned (or Waiting for Tech, Waiting for Parts or Tech Working on It); Invoiced maps to Complete, waiting to close until the work order is closed |
+| Work order status | Waiting for Parts, Waiting for Tech, Waiting for Approval, Tech Assigned, Tech Working on It, Complete, waiting to close. Closed work orders are Completed |
+| Warranty flag | A **Warranty** toggle on the ticket and the work order. The same flag is kept when a ticket becomes a work order. Queue rows, the open work orders board, filters, and customer history show it |
 | Simulated parts & labor summary | One labor line plus the probable parts with quantities |
 
 The repair order follows the industry-standard **3 Cs** structure with clean, separate **Complaint**, **Cause**, and **Correction** fields. The Complaint summary is produced only on the **Create Work Order** click.
@@ -68,6 +69,18 @@ Below the service queue, each of the 26 map customers has three or four past rep
 - Lines show quantities only. There are no prices, rates, costs or totals.
 - History is a separate dataset (`src/ro-history.ts`). It is never added to the queue, saved in the browser, or counted in open totals or status filters.
 - History follows the customer chosen in the queue's **Customer** filter. With **All customers** selected it asks you to choose one. An unknown `?account=` id has no history.
+
+## Customer updates (simulated)
+
+Nothing is sent. There is no SMS or email service, no API key, and no `mailto:` or `sms:` link. Messages come from fixed templates, never from a model. Demo Mode and Live AI behave the same.
+
+When a coordinator saves an appointment, clicks **Tech on the way**, moves a work order to Waiting for Parts or Completed, sends an estimate, or clicks **Send customer update (simulated)**, a simulated phone (computer and tablet) or a banner (phones) shows the message with **Simulated · nothing was sent**. The customer preference is Text, Email, or Both. No phone number or email address is collected or shown.
+
+Creating a work order does not send **Estimate ready**. Work orders waiting for approval show **Send estimate for approval**. The estimate message has one **Approve** button. Approving moves the work order to Tech Assigned if a technician is already named, otherwise Waiting for Tech, and logs **Estimate approved by customer (simulated)**. The customer can also pick a canned reply.
+
+Each ticket and its work order share one **Customer updates** list. Open items that have gone 4, 24, or 48 hours without an update show **No customer update in N hours**, with a **Send update** button. Reset clears the log with the rest of the queue.
+
+Jan 4's full appointment setter and open work orders board were not on main. This release adds only the appointment date, time window, technician, and compact open work orders list that the alerts need.
 
 ## CRM link
 
@@ -236,6 +249,9 @@ src/ro-history.ts         Per-customer read-only repair order history
 src/crm-link.ts           Links from tickets and repair orders to the customer's CRM record
 src/suite-bar.ts          Shared suite bar and ?from= handoff banner
 src/customer-filter.ts    Queue customer filter, shared with the ?account= state
+src/wo-lifecycle.ts       Shared mapping between lifecycle stages and work order statuses
+src/customer-alerts.ts    Simulated customer-alert templates, triggers, and warnings
+src/customer-alerts-ui.ts Phone/banner, log, warranty toggle, and open work orders board
 data/sample-tickets.json  5 synthetic service tickets
 tests/triage.test.ts      Unit + HTTP handler tests (provider calls mocked)
 tests/account-context.test.ts  Account deep-link parsing, XSS, and default-view tests

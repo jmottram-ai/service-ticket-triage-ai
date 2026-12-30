@@ -80,7 +80,7 @@ test("queue UI has persistence, reset, statuses, and links back to the map accou
 });
 
 test("work order statuses come only from the approved list (closed work orders: Completed)", () => {
-  const approved = ["Waiting for Parts", "Waiting for Tech", "Waiting for Approval", "Tech Assigned", "Tech Working on It"];
+  const approved = ["Waiting for Parts", "Waiting for Tech", "Waiting for Approval", "Tech Assigned", "Tech Working on It", "Complete, waiting to close"];
   assert.deepEqual([...WO_STATUSES], approved);
   assert.equal(WO_CLOSED_STATUS, "Completed");
   assert.equal(NEW_WO_STATUS, "Waiting for Approval");
@@ -94,7 +94,7 @@ test("work order statuses come only from the approved list (closed work orders: 
     assert.ok(approved.includes(s), item.id + " has unapproved WO status " + s);
     seen.add(s);
   }
-  for (const s of approved) assert.ok(seen.has(s), "seed uses " + s);
+  for (const s of approved.filter((s) => s !== "Complete, waiting to close")) assert.ok(seen.has(s), "seed uses " + s);
   for (const item of items.filter((i) => !i.workOrder)) assert.equal(item.workOrder, null);
   // Counts unchanged: Lone Star still 12 open = 8 tickets + 4 work orders.
   assert.deepEqual(openBreakdownFor(items, "lone-star-pipeline"), { open: 12, tickets: 8, workOrders: 4 });

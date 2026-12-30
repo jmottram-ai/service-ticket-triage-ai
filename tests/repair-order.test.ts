@@ -36,12 +36,6 @@ test("lifecycle: loading, deep-linking, and triaging never create a repair order
   }
 });
 
-test("lifecycle: advancing stages before creation does nothing", () => {
-  let s = reduceRoSession(createRoSession(), { type: "triage" });
-  s = reduceRoSession(s, { type: "advanceStage" });
-  assert.equal(s.repairOrder, null);
-});
-
 test("lifecycle: clicking Create Work Order before triage does not create a repair order", () => {
   let s = reduceRoSession(createRoSession(), { type: "load", ticketKey: "t1" });
   s = reduceRoSession(s, { type: "clickCreateWorkOrder", triage: {}, context: {} });
@@ -245,7 +239,7 @@ test("browser: landing view has no New banner, keeps the news in the what's new 
   try {
     assert.equal(await page.eval<boolean>("document.getElementById('roCue') === null"), true);
     const cue = await page.eval<string>("document.getElementById('whatsNewPanel').textContent");
-    assert.match(cue, /simulated repair order/i);
+    assert.match(cue, /work order status/i);
     assertNoRo(await page.eval(RO_STATE), "on landing");
   } finally { await page.close(); }
 });
@@ -293,8 +287,9 @@ test("browser: (a) no RO after a ticket loads or is triaged; (b) RO created only
     assert.ok(after.lines >= 2);
     assert.doesNotMatch(after.text, /\$/);
 
-    await page.eval("document.getElementById('roAdvance').click()");
-    assert.equal(await page.eval<string>("document.querySelector('#roStages li.current').textContent"), "Estimate");
+    await page.eval("document.querySelector('#roStages li').click()");
+    assert.equal(await page.eval<string>("document.querySelector('#roStages li.current').textContent"), "Intake");
+    assert.equal(await page.eval<boolean>("document.getElementById('roAdvance') === null"), true);
 
     // Loading another sample clears the RO and does not create a new one.
     await page.eval("document.querySelectorAll('#samples .chip')[3].click()");
@@ -450,8 +445,8 @@ for (const [label, width, path] of [["desktop", 1280, "/"], ["mobile", 390, "/"]
       assert.equal(st.correction, "", "Correction starts empty");
       assert.equal(st.overflow, false, "no horizontal scroll");
 
-      // Tech entries are editable and survive a stage advance (session-only).
-      await page.eval("(() => { const a = document.getElementById('roCause'); a.value = 'Rod seal worn'; a.dispatchEvent(new Event('input')); const b = document.getElementById('roCorrection'); b.value = 'Replaced rod seal kit'; b.dispatchEvent(new Event('input')); document.getElementById('roAdvance').click(); })()");
+      // Tech entries are editable and survive a status change (session-only).
+      await page.eval("(() => { const a = document.getElementById('roCause'); a.value = 'Rod seal worn'; a.dispatchEvent(new Event('input')); const b = document.getElementById('roCorrection'); b.value = 'Replaced rod seal kit'; b.dispatchEvent(new Event('input')); const st = document.getElementById('roWoStatus'); st.value = 'Tech Assigned'; st.dispatchEvent(new Event('change', { bubbles: true })); })()");
       st = await page.eval<any>(CS_STATE);
       assert.equal(st.cause, "Rod seal worn");
       assert.equal(st.correction, "Replaced rod seal kit");

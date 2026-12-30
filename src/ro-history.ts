@@ -249,7 +249,7 @@ export const RO_HISTORY_CSS = String.raw`/* repair order history */
 .hist-detail-bar{display:flex;justify-content:space-between;align-items:center;gap:8px;border-bottom:1px solid var(--line);margin-bottom:12px;padding-bottom:8px}
 .hist-detail h3{margin:0;font-size:14px;text-transform:uppercase;letter-spacing:.04em;color:var(--text)}
 .hist-close{margin:0;border:1px solid var(--control-line);text-decoration:none;padding:0 14px;background:transparent;color:var(--text);border-radius:var(--radius-sm);font-family:inherit}
-.hist-detail textarea,.hist-detail .ro-c .k span,.hist-detail .ro-c label span,.hist-detail #roComplaintSource,.hist-detail #roWoStatusNote,.hist-detail #roWoStatus{display:none}
+.hist-detail textarea,.hist-detail .ro-c .k span,.hist-detail .ro-c label span,.hist-detail #roComplaintSource,.hist-detail #roWoStatusNote,.hist-detail #roWoStatus,.hist-detail #woExtras,.hist-detail input,.hist-detail select,.hist-detail button.small{display:none}
 .hist-detail .ro-fields>div:last-child .k{font-size:0}
 .hist-detail .ro-fields>div:last-child .k::before{content:"Completed on";font-size:12px}
 .hist-ro-text{overflow-wrap:anywhere}

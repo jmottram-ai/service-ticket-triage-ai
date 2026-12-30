@@ -1,5 +1,5 @@
 import { APP_ALTERNATE_NAME, APP_NAME, APP_SEARCH_DESCRIPTION, APP_SHORT_NAME, APP_STRUCTURED_DESCRIPTION } from "./brand.ts";
-import { SUMMARY_TILES_JS, summaryCounts, summaryTilesHtml } from "./summary-tiles.ts";
+import { SUMMARY_TILES_CSS, SUMMARY_TILES_JS, summaryCounts, summaryTilesHtml } from "./summary-tiles.ts";
 import { THEME_CSS } from "./theme.ts";
 import { HOME_SCREEN_HEAD } from "./home-screen.ts";
 import { accountPayloadScript, parseAccountQuery, type AccountDeepLink } from "./account-context.ts";
@@ -11,6 +11,8 @@ import { CUSTOMER_FILTER_CSS, CUSTOMER_FILTER_JS, customerFilterHtml } from "./c
 import { RO_HISTORY_CSS, RO_HISTORY_JS, historyHtml, historyScript } from "./ro-history.ts";
 import { SUITE_BAR_CSS, SUITE_BAR_JS, parseFrom, suiteTopHtml } from "./suite-bar.ts";
 import { WHATS_NEW_CSS, WHATS_NEW_JS, whatsNewHtml } from "./whats-new.ts";
+import { customerAlertsClientScript } from "./customer-alerts.ts";
+import { CUSTOMER_ALERTS_CSS, CUSTOMER_ALERTS_HTML, CUSTOMER_ALERTS_JS, CUSTOMER_ALERTS_OVERLAY } from "./customer-alerts-ui.ts";
 
 /** Single-page static UI, served by the Worker at "/". No build step, no external assets. */
 export let UI_HTML = String.raw`<!doctype html>
@@ -156,6 +158,24 @@ button.ro-create:hover{background:var(--low);filter:brightness(1.08)}
 .queue-head h2{margin:0;font-size:15.5px;text-transform:none;letter-spacing:0;color:var(--text);font-weight:700}
 .queue-tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .queue-tools select{width:auto;padding:6px 8px;font-size:13px}
+.kpi-btn{all:unset;box-sizing:border-box;display:flex;flex-direction:column;justify-content:space-between;width:100%;height:100%;min-height:44px;padding:10px 16px;cursor:pointer;border-radius:inherit}
+.kpi-btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.kpi-btn[aria-pressed="true"]{background:var(--selected,rgba(56,189,248,.14));box-shadow:inset 0 0 0 2px var(--accent)}
+.kpi.k-new::before{background:var(--accent)}
+.kpi.k-complete::before{background:var(--low)}
+.kpi-btn{min-width:44px}
+.queue-collapsed-hide{display:none !important}
+.queue-slim{position:sticky;top:var(--site-header-h,0px);z-index:30;display:flex;align-items:center;gap:10px;max-width:calc(var(--page) - 2 * var(--gutter));width:calc(100% - 2 * var(--gutter));margin:8px auto 0;padding:4px 14px 4px 4px;background:var(--card);border:var(--border);border-radius:var(--radius);box-sizing:border-box}
+.queue-slim[hidden]{display:none}
+@media(max-width:820px){.queue-slim{top:60px}}
+.queue-slim-label{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);flex:none}
+.queue-slim-item{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+.queue-slim-toggle{flex:none;display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;min-height:44px;min-width:44px;padding:0;border:1px solid var(--line-strong);border-radius:10px;background:var(--card2);color:var(--text);cursor:pointer}
+.queue-slim-toggle:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.queue-slim-caret{display:block;width:10px;height:10px;border-right:2.5px solid currentColor;border-bottom:2.5px solid currentColor;transform:rotate(-45deg);margin-left:-3px}
+.queue-slim-toggle[aria-expanded="true"] .queue-slim-caret{transform:rotate(45deg);margin:-4px 0 0}
+#workspaceHeading:focus{outline:2px solid var(--accent);outline-offset:3px}
+#workspaceHeading:focus:not(:focus-visible){outline:none}
 .queue-list{list-style:none;margin:10px 0 0;padding:0;display:flex;flex-direction:column;gap:6px;max-height:640px;overflow:auto}
 #queueList:empty{min-height:640px}
 .queue-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center;border:var(--border);border-radius:var(--radius-md);padding:8px 10px;background:var(--card2)}
@@ -178,13 +198,14 @@ button.ro-create:hover{background:var(--low);filter:brightness(1.08)}
 .q-wo-assigned{background:var(--blue-bg);color:var(--blue-text);border-color:var(--blue-line)}
 .q-wo-working{background:var(--green-bg);color:var(--green-text);border-color:var(--green-line)}
 .q-wo-done{background:var(--gray-bg);color:var(--gray-text);border-color:var(--gray-line)}
+.q-wo-complete{background:var(--green-bg);color:var(--green-text);border-color:var(--green-line);max-width:100%;white-space:normal}
 .queue-wo-status{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px}
 .queue-wo-status label{margin:0;font-weight:700}
 .queue-wo-status select{width:auto;padding:6px 8px;font-size:13px}
 .queue-kind{font-size:12px;color:var(--muted);white-space:nowrap}
 .queue-row .small{padding:3px 8px}
 @media(max-width:640px){.queue-row{grid-template-columns:1fr}.queue-side{justify-content:flex-start}}
-/*__WHATS_NEW_CSS__*//*__SUITE_CSS__*//*__HISTORY_CSS__*//*__CRM_CSS__*//*__FILTER_CSS__*//*__THEME_CSS__*/
+/*__WHATS_NEW_CSS__*//*__SUITE_CSS__*//*__HISTORY_CSS__*//*__CRM_CSS__*//*__FILTER_CSS__*//*__ALERTS_CSS__*//*__THEME_CSS__*//*__TILES_CSS__*/
 </style>
 </head>
 <body>
@@ -194,6 +215,7 @@ button.ro-create:hover{background:var(--low);filter:brightness(1.08)}
   <p class="header-intro">Ticket intake · Customer filter · Work orders with the 3 Cs · 100% synthetic data</p>
   <div class="header-links"><!--__WHATS_NEW_HTML__--><a class="writeup-link badge" href="https://jmottram-ai.com/tools/service-ticket-triage/">How this works</a><span class="badge badge-demo">Demo Mode · $0</span><a class="badge" href="https://github.com/jmottram-ai/service-ticket-triage-ai" target="_blank" rel="noopener">GitHub</a></div>
 </header>
+<!--__ALERTS_OVERLAY__-->
 <!--__TILES_HTML__-->
 <div id="accountBanner" class="account-banner" hidden>
   <div>
@@ -205,6 +227,11 @@ button.ro-create:hover{background:var(--low);filter:brightness(1.08)}
     <a id="backToMap" href="https://map.jmottram-ai.com/">← Back to Field Sales</a>
     <a id="viewAccountOnMap" href="https://map.jmottram-ai.com/">View account on map</a>
   </div>
+</div>
+<div class="queue-slim" id="queueSlim" hidden>
+  <button type="button" class="queue-slim-toggle" id="queueSlimToggle" aria-expanded="false" aria-controls="queuePanel" aria-label="Show customer list"><span class="queue-slim-caret" aria-hidden="true"></span></button>
+  <span class="queue-slim-label">Selected</span>
+  <span class="queue-slim-item" id="queueSlimItem"></span>
 </div>
 <section id="queuePanel" class="queue-panel" aria-label="Service queue">
   <div class="queue-head">
@@ -219,6 +246,10 @@ button.ro-create:hover{background:var(--low);filter:brightness(1.08)}
         <option value="open" selected>Open (tickets + work orders)</option>
         <option value="all">All statuses</option>
         <option value="New">New</option>
+        <option value="opentickets">Open tickets</option>
+        <option value="openwos">Open work orders</option>
+        <option value="newtickets">New Tickets</option>
+        <option value="completeopen">Complete, waiting to close</option>
         <option value="Triaged">Triaged</option>
         <option value="Converted to WO">Converted to WO</option>
         <option value="Closed">Closed</option>
@@ -228,8 +259,11 @@ button.ro-create:hover{background:var(--low);filter:brightness(1.08)}
           <option value="wo:Waiting for Approval">WO · Waiting for Approval</option>
           <option value="wo:Tech Assigned">WO · Tech Assigned</option>
           <option value="wo:Tech Working on It">WO · Tech Working on It</option>
+          <option value="wo:Complete, waiting to close">WO · Complete, waiting to close</option>
           <option value="wo:Completed">WO · Completed</option>
         </optgroup>
+        <option value="warranty">Warranty</option>
+        <option value="noupdate">No customer update</option>
       </select></div>
       <button type="button" class="small" id="resetDemoData">Reset demo data</button>
     </div>
@@ -237,10 +271,11 @@ button.ro-create:hover{background:var(--low);filter:brightness(1.08)}
   <ul class="queue-list" id="queueList"></ul>
   <div class="muted" id="queueNote" style="margin-top:8px;font-size:12.5px">Saved in this browser only (synthetic demo data). A work order is created only when you click Create Work Order.</div>
 </section>
+<!--__WO_BOARD__-->
 <!--__HISTORY_HTML__-->
 <main>
   <section class="card">
-    <h2>1 · Input</h2>
+    <h2 id="workspaceHeading" tabindex="-1">1 · Input</h2>
     <p class="input-intro">Paste a messy service email, breakdown report, or parts quote request. Get priority, category, probable parts, next action, and a draft reply.</p>
     <div class="modes" role="radiogroup" aria-label="Mode">
       <label id="lblDemo" class="on"><input type="radio" name="mode" value="demo" checked>Demo Mode · $0 · no key</label>
@@ -262,6 +297,11 @@ button.ro-create:hover{background:var(--low);filter:brightness(1.08)}
     <label for="text">Ticket text</label>
     <textarea id="text" placeholder="Paste a customer email, breakdown report, or quote request..."></textarea>
     <div class="muted"><span id="count">0</span> / 8000 characters</div>
+    <div id="ticketTools" class="ticket-tools" hidden>
+      <div class="warranty-toggle"><label><input type="checkbox" id="ticketWarranty"> Warranty</label></div>
+      <div class="send-row"><button type="button" class="small" id="ticketSendUpdate">Send customer update (simulated)</button><span class="cust-pref cust-pref-compact"><label for="ticketPref" class="sr-only">Customer preference</label><select id="ticketPref" aria-label="Customer preference" title="Customer preference"><option>Text</option><option>Email</option><option>Both</option></select></span></div>
+      <div class="cust-log" id="custLogTicket"></div>
+    </div>
     <button class="primary" id="run">Triage ticket</button>
   </section>
 
@@ -314,12 +354,18 @@ button.ro-create:hover{background:var(--low);filter:brightness(1.08)}
           <div class="k" style="margin-top:14px;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)">Lifecycle</div>
           <ol class="ro-stages" id="roStages" aria-label="Repair order lifecycle"></ol>
           <div class="ro-stage-actions">
-            <span class="muted" id="roStageLabel"></span>
-            <button type="button" class="small" id="roAdvance">Advance stage (simulated)</button>
+            <span class="muted" id="roStageLabel" aria-live="polite"></span>
           </div>
           <div class="k" style="margin-top:14px;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)">Simulated Parts &amp; Labor Summary</div>
           <div id="roLines" style="margin-top:4px"></div>
           <div class="muted" style="margin-top:6px">Quantities only. This demo shows no pricing, rates, or totals.</div>
+          <div id="woExtras">
+            <div class="warranty-toggle"><label><input type="checkbox" id="woWarranty"> Warranty</label></div>
+            <div class="wo-extra"><label for="woApptDate">Appointment date</label><input type="date" id="woApptDate"><label for="woApptWindow">Time window</label><select id="woApptWindow"><option value="">Choose a window</option><option>Morning</option><option>Afternoon</option><option>Late afternoon</option></select><button type="button" class="small" id="woSaveAppt">Save appointment</button></div>
+            <div class="wo-extra"><label for="woTech">Technician</label><select id="woTech"><option value="">No technician yet</option><option>Alex Rivera</option><option>Sam Chen</option><option>Jordan Hale</option></select></div>
+            <div class="alert-wo-actions wo-extra"><button type="button" class="small" id="woOnTheWay">Tech on the way</button><button type="button" class="small" id="woSendEstimate">Send estimate for approval</button><button type="button" class="small" id="woViewApproval" hidden>View approval request</button><button type="button" class="small" id="woSendUpdate">Send customer update (simulated)</button><span class="cust-pref cust-pref-compact"><label for="woPref" class="sr-only">Customer preference</label><select id="woPref" aria-label="Customer preference" title="Customer preference"><option>Text</option><option>Email</option><option>Both</option></select></span></div>
+            <div class="cust-log" id="custLog"></div>
+          </div>
         </div>
       </div>
       <div class="grid">
@@ -363,6 +409,7 @@ button.ro-create:hover{background:var(--low);filter:brightness(1.08)}
   if (img.complete && img.naturalWidth === 0) fallback();
 })();
 /*__REPAIR_ORDER_LIB__*/
+/*__ALERTS_LIB__*/
 (function(){
   var $ = function(id){ return document.getElementById(id); };
   var samples = [];
@@ -448,9 +495,30 @@ button.ro-create:hover{background:var(--low);filter:brightness(1.08)}
     try {
       var raw = window.localStorage.getItem(QUEUE_KEY);
       var parsed = raw ? JSON.parse(raw) : null;
-      if (parsed && typeof parsed === 'object') return { patches: parsed.patches || {}, added: Array.isArray(parsed.added) ? parsed.added : [] };
+      if (parsed && typeof parsed === 'object') {
+        var store = { patches: parsed.patches || {}, added: Array.isArray(parsed.added) ? parsed.added : [], updates: parsed.updates || {}, replies: parsed.replies || {}, approvals: parsed.approvals || {}, warnHours: parsed.warnHours || 24 };
+        // Bring open work orders saved by the previous preview in line with the current stage/status mapping.
+        Object.keys(store.patches).forEach(function(id){ store.patches[id] = syncSavedWorkOrder(store.patches[id]); });
+        store.added = store.added.map(syncSavedWorkOrder);
+        return store;
+      }
     } catch (e) {}
-    return { patches: {}, added: [] };
+    return { patches: {}, added: [], updates: {}, replies: {}, approvals: {}, warnHours: 24 };
+  }
+  function syncSavedWorkOrder(it){
+    if (!it || !it.workOrder || it.status === 'Closed' || (it.status !== undefined && it.status !== 'Converted to WO')) return it;
+    var w = it.workOrder, stage = w.stageIndex, status = w.woStatus;
+    if (typeof stage !== 'number' || status === 'Completed') return it;
+    var known = ['Waiting for Parts', 'Waiting for Tech', 'Waiting for Approval', 'Tech Assigned', 'Tech Working on It', 'Complete, waiting to close'];
+    if (known.indexOf(status) < 0) return it;
+    var nextStage = stage, nextStatus = status;
+    if (stage >= 4 || status === 'Complete, waiting to close') { nextStage = 4; nextStatus = 'Complete, waiting to close'; }
+    else if (status === 'Waiting for Approval') { if (stage > 2) nextStage = 2; }
+    else nextStage = 3;
+    if (nextStage === stage && nextStatus === status) return it;
+    var changed = Object.assign({}, w, { stageIndex: nextStage, woStatus: nextStatus });
+    if (w.stageName) changed.stageName = ['Intake', 'Estimate', 'Customer Approval', 'Scheduled', 'Invoiced'][nextStage];
+    return Object.assign({}, it, { workOrder: changed });
   }
   function saveQueueStore(){
     try { window.localStorage.setItem(QUEUE_KEY, JSON.stringify(queueStore)); } catch (e) {}
@@ -491,8 +559,8 @@ button.ro-create:hover{background:var(--low);filter:brightness(1.08)}
     return b.open + ' open · ' + b.tickets + ' ticket' + (b.tickets === 1 ? '' : 's') + ' · ' + b.workOrders + ' work order' + (b.workOrders === 1 ? '' : 's');
   }
   function statusClass(st){ return st === 'New' ? 'q-new' : st === 'Triaged' ? 'q-triaged' : st === 'Converted to WO' ? 'q-wo' : 'q-closed'; }
-  // Work order statuses: exactly the approved Open Ticket board list; a closed work order is Completed.
-  var WO_STATUSES = ['Waiting for Parts', 'Waiting for Tech', 'Waiting for Approval', 'Tech Assigned', 'Tech Working on It'];
+  // Work order statuses: the approved list; a closed work order is Completed.
+  var WO_STATUSES = ['Waiting for Parts', 'Waiting for Tech', 'Waiting for Approval', 'Tech Assigned', 'Tech Working on It', 'Complete, waiting to close'];
   var WO_CLOSED_STATUS = 'Completed';
   var NEW_WO_STATUS = 'Waiting for Approval';
   function isWorkOrderItem(it){ return !!it.workOrder && (it.status === 'Converted to WO' || it.status === 'Closed'); }
@@ -504,7 +572,7 @@ button.ro-create:hover{background:var(--low);filter:brightness(1.08)}
     return WO_STATUSES.indexOf(s) >= 0 ? s : NEW_WO_STATUS;
   }
   function woStatusClass(s){
-    return s === 'Waiting for Parts' ? 'q-wo-parts' : s === 'Waiting for Tech' ? 'q-wo-tech' : s === 'Waiting for Approval' ? 'q-wo-approval' : s === 'Tech Assigned' ? 'q-wo-assigned' : s === 'Tech Working on It' ? 'q-wo-working' : 'q-wo-done';
+    return s === 'Waiting for Parts' ? 'q-wo-parts' : s === 'Waiting for Tech' ? 'q-wo-tech' : s === 'Waiting for Approval' ? 'q-wo-approval' : s === 'Tech Assigned' ? 'q-wo-assigned' : s === 'Tech Working on It' ? 'q-wo-working' : s === 'Complete, waiting to close' ? 'q-wo-complete' : 'q-wo-done';
   }
   function queueTitleFor(it){
     if (it.title) return it.title;
@@ -520,6 +588,12 @@ button.ro-create:hover{background:var(--low);filter:brightness(1.08)}
     var shown = items.filter(function(it){
       if (filter === 'all') return true;
       if (filter === 'open') return it.status !== 'Closed';
+      if (filter === 'newtickets') return it.status === 'New';
+      if (filter === 'opentickets') return it.status !== 'Closed' && it.status !== 'Converted to WO';
+      if (filter === 'openwos') return it.status === 'Converted to WO';
+    if (filter === 'completeopen') return isWorkOrderItem(it) && it.status === 'Converted to WO' && woStatusOf(it) === 'Complete, waiting to close';
+    if (filter === 'warranty') return !!(it.warranty || (it.workOrder && it.workOrder.warranty && it.workOrder.warranty.flagged));
+      if (filter === 'noupdate') return it.status !== 'Closed' && (it.lastCustomerUpdateAt ? ((Date.now() - it.lastCustomerUpdateAt) / 3600000) >= (queueStore.warnHours || 24) : (it.seedAgeHours || 0) >= (queueStore.warnHours || 24));
       if (filter.indexOf('wo:') === 0) return isWorkOrderItem(it) && woStatusOf(it) === filter.slice(3);
       return it.status === filter;
     });
@@ -579,13 +653,30 @@ button.ro-create:hover{background:var(--low);filter:brightness(1.08)}
         st.className = 'q-status ' + statusClass(it.status); st.textContent = it.status;
       }
       side.appendChild(kind); side.appendChild(st);
+      if (it.warranty || (it.workOrder && it.workOrder.warranty && it.workOrder.warranty.flagged)) {
+        var wb = document.createElement('span'); wb.className = 'q-status q-warranty'; wb.textContent = 'Warranty'; side.appendChild(wb);
+      }
+      if (it.status !== 'Closed') {
+        var ageH = it.lastCustomerUpdateAt ? Math.max(0, Math.floor((Date.now() - it.lastCustomerUpdateAt) / 3600000)) : (it.seedAgeHours || 0);
+        var lim = queueStore.warnHours || 24;
+        if (ageH >= lim) {
+          var nw = document.createElement('span'); nw.className = 'q-noupdate';
+          nw.appendChild(document.createTextNode('No customer update in ' + ageH + ' hour' + (ageH === 1 ? '' : 's')));
+          var sb = document.createElement('button'); sb.type = 'button'; sb.className = 'small'; sb.textContent = 'Send update';
+          sb.addEventListener('click', function(ev){ ev.stopPropagation(); if (window.__serviceAlerts) window.__serviceAlerts.sendUpdate(it); });
+          nw.appendChild(sb); side.appendChild(nw);
+        }
+      }
       if (it.status !== 'Closed') {
         var close = document.createElement('button');
         close.type = 'button'; close.className = 'small queue-close'; close.textContent = 'Close';
         close.setAttribute('aria-label', 'Close ' + queueTitleFor(it));
         close.addEventListener('click', function(){
-          if (isWorkOrderItem(it)) updateQueueItem(it.id, { status: 'Closed', workOrder: Object.assign({}, it.workOrder, { woStatus: WO_CLOSED_STATUS }) });
+          var prev = { status: it.status, woStatus: it.workOrder && it.workOrder.woStatus, stageIndex: it.workOrder && it.workOrder.stageIndex };
+          if (isWorkOrderItem(it)) updateQueueItem(it.id, { status: 'Closed', workOrder: Object.assign({}, it.workOrder, { woStatus: WO_CLOSED_STATUS, stageIndex: 4 }) });
           else updateQueueItem(it.id, { status: 'Closed' });
+          if (isWorkOrderItem(it) && window.__serviceAlerts) window.__serviceAlerts.maybeAlert('close', prev, findQueueItem(it.id));
+          if (it.id === currentQueueId && roSession.repairOrder) renderRepairOrder();
           renderQueue(); renderAccountChips();
         });
         side.appendChild(close);
@@ -628,7 +719,7 @@ button.ro-create:hover{background:var(--low);filter:brightness(1.08)}
     $('text').value = it.text;
     $('count').textContent = String(it.text.length);
     $('error').hidden = true;
-    if (it.status === 'Converted to WO' && it.workOrder) {
+    if ((it.status === 'Converted to WO' || it.status === 'Closed') && it.workOrder) {
       // Viewing a work order that was already created earlier. Nothing new is created.
       if (!showStoredResult(it)) { $('empty').hidden = true; $('results').hidden = false; }
       roSession = { ticketKey: it.id, triaged: true, repairOrder: it.workOrder };
@@ -646,6 +737,77 @@ button.ro-create:hover{background:var(--low);filter:brightness(1.08)}
     renderAccountChips();
     Array.prototype.forEach.call($('samples').querySelectorAll('.chip'), function(c){ c.classList.toggle('on', c.getAttribute('data-queue-id') === id); });
   }
+
+  // New tickets: collapse the queue into a slim bar and bring the triage workspace to the top.
+  var queueCollapsed = false;
+  function setQueueCollapsed(on, it){
+    var bar = $('queueSlim');
+    if (!bar) return;
+    queueCollapsed = !!on;
+    bar.hidden = queueCollapsed ? false : !slimActive;
+    ['queuePanel', 'woBoard', 'roHistory'].forEach(function(id){ var el = $(id); if (el) el.classList.toggle('queue-collapsed-hide', queueCollapsed); });
+    var toggle = $('queueSlimToggle');
+    toggle.setAttribute('aria-expanded', queueCollapsed ? 'false' : 'true');
+    toggle.setAttribute('aria-label', queueCollapsed ? 'Show customer list' : 'Hide customer list');
+    if (queueCollapsed && it) {
+      var kind = it.status === 'New' ? 'New ticket' : it.status;
+      $('queueSlimItem').textContent = (it.accountName ? it.accountName + ' · ' : '') + queueTitleFor(it) + ' · ' + kind;
+    }
+  }
+  function scrollWorkspaceToTop(){
+    var main = document.querySelector('main');
+    if (!main) return;
+    var bar = $('queueSlim');
+    var barH = bar && !bar.hidden ? bar.getBoundingClientRect().height + 8 : 0;
+    // Desktop: the header stays stuck to the top. Phones and tablets: only the 60px emblem bar stays fixed.
+    var headerH = window.innerWidth <= 820 ? 60 : (document.querySelector('header') ? document.querySelector('header').getBoundingClientRect().height : 0);
+    var top = main.getBoundingClientRect().top + window.scrollY - headerH - barH;
+    window.scrollTo({ top: Math.max(0, top), behavior: 'instant' });
+    var h = $('workspaceHeading');
+    if (h) h.focus({ preventScroll: true });
+  }
+  // Only a visitor's own click collapses the list; deep links and programmatic opens keep today's view.
+  function collapseForNewSelection(id){
+    var it = findQueueItem(id);
+    if (!it || it.status !== 'New') return;
+    setQueueCollapsed(true, it);
+    scrollWorkspaceToTop();
+  }
+  document.addEventListener('click', function(e){
+    var t = e.target && e.target.closest ? e.target.closest('#queueList .queue-open, #samples .chip, #woBoardList .wo-board-open') : null;
+    if (!t) return;
+    var host = t.closest('[data-queue-id]');
+    var id = host ? host.getAttribute('data-queue-id') : null;
+    if (!id && t.classList.contains('wo-board-open')) {
+      var label = t.textContent.trim();
+      var match = allQueueItems().filter(function(x){ return label.indexOf((x.workOrder && x.workOrder.roNumber) || '#') === 0; })[0];
+      id = match ? match.id : null;
+    }
+    if (!id) return;
+    var picked = findQueueItem(id);
+    if (picked && picked.status === 'New') { setSlimBar(true); collapseForNewSelection(id); }
+    else { setQueueCollapsed(false); setSlimBar(false); }
+  }, true);
+  // The slim bar stays while a New ticket picked by the visitor is open, so the caret can fold the list again.
+  var slimActive = false;
+  function setSlimBar(on){
+    slimActive = !!on;
+    var bar = $('queueSlim');
+    if (bar && !queueCollapsed) bar.hidden = !slimActive;
+  }
+  if ($('queueSlimToggle')) $('queueSlimToggle').addEventListener('click', function(){
+    var id = currentQueueId;
+    if (!queueCollapsed) {
+      var cur = findQueueItem(id);
+      setQueueCollapsed(true, cur);
+      $('queueSlimToggle').focus({ preventScroll: true });
+      return;
+    }
+    setQueueCollapsed(false);
+    var row = id && document.querySelector('#queueList .queue-row[data-queue-id="' + id + '"] .queue-open');
+    if (row) { row.scrollIntoView({ block: 'center', behavior: 'instant' }); row.focus({ preventScroll: true }); }
+    else $('queueSlimToggle').blur();
+  });
 
   function saveTriagedToQueue(resp){
     var text = $('text').value.trim();
@@ -674,7 +836,10 @@ button.ro-create:hover{background:var(--low);filter:brightness(1.08)}
         seeded: false,
         workOrder: null,
         triage: resp.result,
-        createdAt: new Date().toISOString()
+        createdAt: new Date().toISOString(),
+        warranty: !!(resp.result && (resp.result.category === 'Warranty' || /warrant/i.test(text))),
+        customerPref: 'Text',
+        seedAgeHours: 0
       });
       currentQueueId = id;
       saveQueueStore();
@@ -687,8 +852,8 @@ button.ro-create:hover{background:var(--low);filter:brightness(1.08)}
     var it = findQueueItem(currentQueueId);
     if (!it || !roSession.repairOrder) return;
     // Newly created work orders start at Waiting for Approval.
-    roSession.repairOrder = Object.assign({}, roSession.repairOrder, { woStatus: NEW_WO_STATUS });
-    updateQueueItem(it.id, { status: 'Converted to WO', workOrder: roSession.repairOrder });
+    roSession.repairOrder = Object.assign({}, roSession.repairOrder, { woStatus: NEW_WO_STATUS, stageIndex: 0, estimateSent: false, appointmentDate: null, appointmentWindow: null, techName: null, warranty: { flagged: !!it.warranty, label: it.warranty ? 'Warranty flag: review coverage before billing' : 'Warranty flag: none detected' } });
+    updateQueueItem(it.id, { status: 'Converted to WO', workOrder: roSession.repairOrder, warranty: !!it.warranty });
     renderRepairOrder();
     renderQueue();
     renderAccountChips();
@@ -723,8 +888,13 @@ button.ro-create:hover{background:var(--low);filter:brightness(1.08)}
     var v = $('roWoStatus').value;
     var it = findQueueItem(currentQueueId);
     if (WO_STATUSES.indexOf(v) < 0 || !it || !roSession.repairOrder || it.status !== 'Converted to WO') { renderRepairOrder(); return; }
-    roSession.repairOrder = Object.assign({}, roSession.repairOrder, { woStatus: v });
+    var prev = { status: it.status, woStatus: roSession.repairOrder.woStatus, stageIndex: roSession.repairOrder.stageIndex, appointmentDate: roSession.repairOrder.appointmentDate, appointmentWindow: roSession.repairOrder.appointmentWindow, techName: roSession.repairOrder.techName };
+    // Start from the saved work order so a sent estimate or other saved change is kept.
+    if (it.workOrder) roSession = { ticketKey: roSession.ticketKey, triaged: roSession.triaged, repairOrder: it.workOrder };
+    roSession = reduceRoSession(roSession, { type: 'setWoStatus', status: v });
     updateQueueItem(it.id, { workOrder: roSession.repairOrder });
+    if (window.__serviceAlerts) window.__serviceAlerts.maybeAlert(v === roSession.repairOrder.woStatus && prev.woStatus === v ? 'sameValue' : 'statusChange', prev, findQueueItem(it.id));
+    renderRepairOrder();
     renderQueue();
     renderAccountChips();
   });
@@ -781,9 +951,8 @@ button.ro-create:hover{background:var(--low);filter:brightness(1.08)}
       ol.appendChild(li);
     });
     renderWoStatusControl(ro);
+    if (ro.woStatus && $('roWoStatus') && !$('roWoStatus').disabled && WO_STATUSES.indexOf(ro.woStatus) >= 0) $('roWoStatus').value = ro.woStatus;
     $('roStageLabel').textContent = 'Current stage: ' + ro.stages[ro.stageIndex] + ' (' + (ro.stageIndex + 1) + ' of ' + ro.stages.length + ')';
-    $('roAdvance').disabled = ro.stageIndex >= ro.stages.length - 1;
-    $('roAdvance').hidden = ro.stageIndex >= ro.stages.length - 1;
     var t = document.createElement('table');
     t.className = 'ro-lines';
     t.innerHTML = '<thead><tr><th>Type</th><th>Description</th><th>Qty</th></tr></thead>';
@@ -876,17 +1045,11 @@ button.ro-create:hover{background:var(--low);filter:brightness(1.08)}
     renderRepairOrder();
     if (roSession.repairOrder) { saveCreatedWorkOrder(); $('repairOrder').scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }
   });
-  $('roAdvance').addEventListener('click', function(){
-    roSession = reduceRoSession(roSession, { type: 'advanceStage' });
-    renderRepairOrder();
-    var it = findQueueItem(currentQueueId);
-    if (it && roSession.repairOrder && it.status === 'Converted to WO') updateQueueItem(it.id, { workOrder: roSession.repairOrder });
-    renderQueue();
-  });
 /*__HISTORY_JS__*/
 /*__CRM_JS__*/
 /*__FILTER_JS__*/
 /*__TILES_JS__*/
+/*__ALERTS_JS__*/
 })();
 </script>
 <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "53a13737f1c449678388060961bcebe1"}'></script><!-- End Cloudflare Web Analytics -->
@@ -897,6 +1060,7 @@ button.ro-create:hover{background:var(--low);filter:brightness(1.08)}
 const REPAIR_ORDER_LIB_PLACEHOLDER = "/*__REPAIR_ORDER_LIB__*/";
 // Bake the shared repair-order lifecycle into the default UI once, so UI_HTML stays the served default page.
 UI_HTML = UI_HTML.replace(REPAIR_ORDER_LIB_PLACEHOLDER, () => repairOrderClientScript());
+UI_HTML = UI_HTML.replace("/*__ALERTS_LIB__*/", () => customerAlertsClientScript());
 UI_HTML = UI_HTML.replace("/*__WHATS_NEW_CSS__*/", () => WHATS_NEW_CSS).replace("<!--__WHATS_NEW_HTML__-->", () => whatsNewHtml()).replace("/*__WHATS_NEW_JS__*/", () => WHATS_NEW_JS);
 const QUEUE_SEED_PLACEHOLDER = '<script type="application/json" id="queue-seed">null</script>';
 UI_HTML = UI_HTML.replace(QUEUE_SEED_PLACEHOLDER, () => queueSeedScript());
@@ -915,6 +1079,7 @@ const SUITE_HOST_CSS = ".suite-bar{border-bottom:1px solid rgba(124,192,255,.18)
 UI_HTML = UI_HTML.replace("/*__SUITE_CSS__*/", () => SUITE_BAR_CSS + SUITE_HOST_CSS).replace("/*__SUITE_JS__*/", () => SUITE_BAR_JS);
 const withSuite = (html: string, top: string) => html.replace("<!--__SUITE_HTML__-->", () => top.replace('id="suiteTop"', 'id="suiteTop" data-server'));
 UI_HTML = UI_HTML.replace("/*__FILTER_CSS__*/", () => CUSTOMER_FILTER_CSS).replace("/*__FILTER_JS__*/", () => CUSTOMER_FILTER_JS).replace("<!--__HISTORY_DATA__-->", () => historyScript());
+UI_HTML = UI_HTML.replace("/*__ALERTS_CSS__*/", () => CUSTOMER_ALERTS_CSS).replace("/*__ALERTS_JS__*/", () => CUSTOMER_ALERTS_JS).replace("<!--__ALERTS_OVERLAY__-->", () => CUSTOMER_ALERTS_OVERLAY).replace("<!--__WO_BOARD__-->", () => CUSTOMER_ALERTS_HTML);
 const attr = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");
 UI_HTML = UI_HTML.replace(/__APP_NAME__/g, () => attr(APP_NAME)).replace(/__APP_SHORT__/g, () => attr(APP_SHORT_NAME))
   .replace(/__APP_DESC__/g, () => attr(APP_SEARCH_DESCRIPTION)).replace(/__APP_JSON_DESC__/g, () => attr(APP_STRUCTURED_DESCRIPTION))
@@ -922,7 +1087,7 @@ UI_HTML = UI_HTML.replace(/__APP_NAME__/g, () => attr(APP_NAME)).replace(/__APP_
   .replace('"__APP_ALT__"', () => JSON.stringify(APP_ALTERNATE_NAME).replace(/</g, "\\u003c"));
 // Tokens go first so the base styles can use them; everything else in the theme goes last.
 const rootEnd = THEME_CSS.indexOf("html{");
-UI_HTML = UI_HTML.replace("/*__THEME_ROOT__*/", () => THEME_CSS.slice(0, rootEnd)).replace("/*__THEME_CSS__*/", () => THEME_CSS.slice(rootEnd)).replace("/*__TILES_JS__*/", () => SUMMARY_TILES_JS);
+UI_HTML = UI_HTML.replace("/*__THEME_ROOT__*/", () => THEME_CSS.slice(0, rootEnd)).replace("/*__THEME_CSS__*/", () => THEME_CSS.slice(rootEnd)).replace("/*__TILES_JS__*/", () => SUMMARY_TILES_JS).replace("/*__TILES_CSS__*/", () => SUMMARY_TILES_CSS);
 UI_HTML = UI_HTML.replace('<script type="application/ld+json">', () => HOME_SCREEN_HEAD + '<script type="application/ld+json">');
 const UI_TEMPLATE = UI_HTML;
 const SEED_ITEMS = buildSeedQueue();

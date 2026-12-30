@@ -11,9 +11,9 @@ import { WHATS_NEW, whatsNewHtml } from "../src/whats-new.ts";
 // Update these two constants together with WHATS_NEW in src/whats-new.ts.
 const EXPECTED_DATE = "Dec 30";
 const EXPECTED_NOTES = [
-  "This is the Service Ticket Triage demo under a new name: Service Coordinator.",
-  "Filter the queue by customer to see their open work and past repair orders with complaint, cause and correction.",
-  "Turn any triaged ticket into a simulated repair order, with the complaint filled in and space for your technician's cause and correction.",
+  "Repair order stages follow the work order status dropdown and customer approval, and every category in the single-line open ticket bar filters the list.",
+  "Send simulated customer updates the customer can approve or answer, and the next update replies to them. Nothing is actually sent.",
+  "Flag Warranty on a ticket or work order, and picking a new ticket brings the workspace to the top.",
 ];
 
 const getHtml = async (path = "/") => (await handleRequest(new Request("https://triage.jmottram-ai.com" + path))).text();
@@ -28,8 +28,8 @@ test("what's new button shows the release date and up to three plain notes", asy
     assert.ok(html.includes("<li>" + n + "</li>"), n);
     assert.doesNotMatch(n, /\bPR\b|#\d|\b(API|deploy|commit|merge|CSP|JSON|frontend|backend)\b/i);
   }
-  assert.match(WHATS_NEW.notes[0], /Service Ticket Triage demo under a new name: Service Coordinator/);
-  assert.match(WHATS_NEW.notes.join(" "), /simulated repair order/i);
+  assert.match(WHATS_NEW.notes.join(" "), /work order status/i);
+  assert.match(WHATS_NEW.notes.join(" "), /Warranty/);
   assert.doesNotMatch(html, /__WHATS_NEW_/);
   assert.ok(whatsNewHtml({ date: "Jan 1", notes: ["<b>x</b>"] }).includes("&lt;b&gt;x&lt;/b&gt;"));
 });

@@ -8,9 +8,9 @@ export const WHATS_NEW = {
   date: "Dec 30",
   // Add newer release notes above this one, three lines at most.
   notes: [
-    "This is the Service Ticket Triage demo under a new name: Service Coordinator.",
-    "Filter the queue by customer to see their open work and past repair orders with complaint, cause and correction.",
-    "Turn any triaged ticket into a simulated repair order, with the complaint filled in and space for your technician's cause and correction.",
+    "Repair order stages follow the work order status dropdown and customer approval, and every category in the single-line open ticket bar filters the list.",
+    "Send simulated customer updates the customer can approve or answer, and the next update replies to them. Nothing is actually sent.",
+    "Flag Warranty on a ticket or work order, and picking a new ticket brings the workspace to the top.",
   ],
 };
 // ---- End of release notes. ----

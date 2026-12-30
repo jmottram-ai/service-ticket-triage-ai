@@ -20,7 +20,7 @@ export type QueueStatus = "New" | "Triaged" | "Converted to WO" | "Closed";
 export const QUEUE_STATUSES: QueueStatus[] = ["New", "Triaged", "Converted to WO", "Closed"];
 
 /**
- * Work order statuses: exactly Jason's approved Open Ticket board list.
+ * Work order statuses: Jason's approved Open Ticket board list, plus Complete, waiting to close.
  * A closed work order is "Completed". No other work order statuses are used.
  */
 export type WorkOrderStatus =
@@ -28,13 +28,15 @@ export type WorkOrderStatus =
   | "Waiting for Tech"
   | "Waiting for Approval"
   | "Tech Assigned"
-  | "Tech Working on It";
+  | "Tech Working on It"
+  | "Complete, waiting to close";
 export const WO_STATUSES: WorkOrderStatus[] = [
   "Waiting for Parts",
   "Waiting for Tech",
   "Waiting for Approval",
   "Tech Assigned",
   "Tech Working on It",
+  "Complete, waiting to close",
 ];
 export const WO_CLOSED_STATUS = "Completed" as const;
 /** A work order just created by the explicit Create Work Order click awaits customer approval of the estimate. */
@@ -82,7 +84,13 @@ export interface QueueWorkOrder extends RepairOrder {
   stageName?: string;
   /** Work order status from the approved board list (or "Completed" once closed). */
   woStatus?: WorkOrderStatus | typeof WO_CLOSED_STATUS;
+  appointmentDate?: string | null;
+  appointmentWindow?: string | null;
+  techName?: string | null;
+  estimateSent?: boolean;
 }
+
+export type CustomerPref = "Text" | "Email" | "Both";
 
 export interface QueueItem {
   id: string;
@@ -96,6 +104,11 @@ export interface QueueItem {
   workOrder: QueueWorkOrder | null;
   triage?: unknown;
   createdAt?: string;
+  /** Shared warranty flag for the ticket and, after conversion, its work order. */
+  warranty?: boolean;
+  customerPref?: CustomerPref;
+  /** Hours since the last customer update (or since open), relative to page load. */
+  seedAgeHours?: number;
 }
 
 export interface OpenBreakdown {
@@ -135,8 +148,8 @@ const TECH_CORRECTIONS = [
 
 /**
  * Deterministic, realistic status for a seeded open work order, tied to its lifecycle stage:
- * Intake / Estimate -> Waiting for Approval, Customer Approval -> Waiting for Tech or Waiting for Parts,
- * Scheduled -> Tech Assigned or Tech Working on It.
+ * Intake / Estimate / Customer Approval -> Waiting for Approval.
+ * Scheduled -> Waiting for Tech, Waiting for Parts, Tech Assigned or Tech Working on It.
  */
 export function seededWoStatus(stageIndex: number, hash: number, index: number): WorkOrderStatus {
   // Independent of stageIndex (which is (hash + index) % 4), so both alternatives occur.
@@ -150,15 +163,47 @@ function seededWorkOrder(item: { text: string }, accountName: string, index: num
   const triage = demoTriage(item.text);
   const ro = buildRepairOrder(triage, { accountName, ticketText: item.text, mode: "demo" });
   const pick = (hash + index) % TECH_CAUSES.length;
-  const stageIndex = (hash + index) % (RO_STAGES.length - 1); // open WOs are not yet invoiced
+  const initialStage = (hash + index) % (RO_STAGES.length - 1); // open WOs are not yet invoiced
+  const woStatus = seededWoStatus(initialStage, hash, index);
+  // Keep the seeded statuses and their appointments, but place each work order at a matching stage.
+  let stageIndex = initialStage;
+  if (woStatus === "Waiting for Parts" || woStatus === "Waiting for Tech") stageIndex = 3;
+  else if (initialStage === 1 && Math.floor((hash + index) / 8) % 2 === 0) stageIndex = 2;
+  const windows = ["Morning", "Afternoon", "Late afternoon"] as const;
+  const techs = ["Alex Rivera", "Sam Chen", "Jordan Hale"] as const;
+  const scheduled = initialStage >= 3 || woStatus === "Tech Assigned" || woStatus === "Tech Working on It";
+  const day = 29 + ((hash + index) % 5); // Dec 29–Jan 2, after the demo's fixed today of Dec 28
+  const date = day <= 31 ? "2026-12-" + String(day).padStart(2, "0") : "2027-01-0" + (day - 31);
   return {
     ...ro,
     cause: TECH_CAUSES[pick]!,
     correction: TECH_CORRECTIONS[pick]!,
     stageIndex,
     stageName: RO_STAGES[stageIndex],
-    woStatus: seededWoStatus(stageIndex, hash, index),
+    woStatus,
+    appointmentDate: scheduled ? date : null,
+    appointmentWindow: scheduled ? windows[(hash + index) % 3]! : null,
+    techName: woStatus === "Tech Assigned" || woStatus === "Tech Working on It" ? techs[(hash + index) % 3]! : null,
+    estimateSent: false,
+    warranty: ro.warranty,
   };
+}
+
+function seedAgeHours(accountId: string, index: number, hash: number, openIndex: number): number {
+  // A few overdue items only, including one for Lone Star. Ages stay relative to page load.
+  if (accountId === "lone-star-pipeline" && openIndex === 0) return 26;
+  if (accountId === "heartland-earthworks" && openIndex === 1) return 30;
+  if (accountId === "gateway-rail-aggregate" && openIndex === 0) return 52;
+  return 2 + ((hash + index) % 10);
+}
+
+function seedPref(hash: number, index: number): CustomerPref {
+  const n = (hash + index) % 7;
+  return n === 0 ? "Email" : n === 1 ? "Both" : "Text";
+}
+
+function seedWarranty(text: string, category: string | undefined, hash: number, index: number): boolean {
+  return category === "Warranty" || /warrant/i.test(text) || (hash + index) % 11 === 0;
 }
 
 function titleFromText(text: string): string {
@@ -176,6 +221,7 @@ export function buildSeedQueue(): QueueItem[] {
     // Open triage tickets first (some New, some already Triaged), then open work orders.
     for (let i = 0; i < split.tickets; i++) {
       const t = generated[i]!;
+      const triage = i % 2 === 0 ? undefined : demoTriage(t.text);
       items.push({
         id: t.id,
         accountId: account.id,
@@ -186,11 +232,15 @@ export function buildSeedQueue(): QueueItem[] {
         status: i % 2 === 0 ? "New" : "Triaged",
         seeded: true,
         workOrder: null,
-        ...(i % 2 === 0 ? {} : { triage: demoTriage(t.text) }),
+        warranty: seedWarranty(t.text, triage?.category, hash, i),
+        customerPref: seedPref(hash, i),
+        seedAgeHours: seedAgeHours(account.id, i, hash, i),
+        ...(triage ? { triage } : {}),
       });
     }
     for (let j = 0; j < split.workOrders; j++) {
       const t = generated[split.tickets + j]!;
+      const workOrder = seededWorkOrder(t, account.name, j, hash);
       items.push({
         id: t.id,
         accountId: account.id,
@@ -200,8 +250,11 @@ export function buildSeedQueue(): QueueItem[] {
         text: t.text,
         status: "Converted to WO",
         seeded: true,
-        workOrder: seededWorkOrder(t, account.name, j, hash),
+        workOrder,
         triage: demoTriage(t.text),
+        warranty: !!(workOrder.warranty && workOrder.warranty.flagged) || seedWarranty(t.text, workOrder.category, hash, split.tickets + j),
+        customerPref: seedPref(hash, split.tickets + j),
+        seedAgeHours: seedAgeHours(account.id, j, hash, split.tickets + j),
       });
     }
     // One closed historical ticket per account (not counted as open). Plugs into a future per-customer RO history.
