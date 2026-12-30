@@ -19,7 +19,7 @@ test("head tags and manifest describe the home screen icon", async () => {
   const m = await handleRequest(new Request(PROD + "/manifest.webmanifest"));
   assert.equal(m.headers.get("content-type"), "application/manifest+json");
   const j: any = await m.json();
-  assert.deepEqual([j.name, j.short_name, j.display, j.start_url, j.scope], [HOME_SCREEN_NAME, HOME_SCREEN_NAME, "browser", "/", "/"]);
+  assert.deepEqual([j.name, j.short_name, j.display, j.start_url, j.scope], ["Service Coordinator", "Service Coord.", "browser", "/", "/"]);
   assert.equal(j.icons.length, 3);
 });
 

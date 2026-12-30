@@ -39,7 +39,7 @@ test("the suite bar, home screen label and Updated note use the new name", async
   assert.match(html, /aria-current="page">Service Coordinator</);
   assert.ok(html.includes('<meta name="apple-mobile-web-app-title" content="Service Coord." />'));
   const manifest = await (await handleRequest(new Request(PROD + "/manifest.webmanifest"))).json() as { name: string; short_name: string };
-  assert.deepEqual([manifest.name, manifest.short_name], ["Service Coord.", "Service Coord."]);
+  assert.deepEqual([manifest.name, manifest.short_name], ["Service Coordinator", "Service Coord."]);
   assert.ok(html.includes("<li>" + NOTE + "</li>"));
   assert.match(html, /Updated Dec 30/);
 });

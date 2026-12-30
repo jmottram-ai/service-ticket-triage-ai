@@ -1,5 +1,5 @@
 /** Home screen icon and manifest. The icon images live on the hub and are passed through from there. */
-import { HOME_SCREEN_NAME } from "./brand.ts";
+import { APP_NAME, HOME_SCREEN_NAME } from "./brand.ts";
 
 const NAVY = "#0a1120";
 const HUB = "https://jmottram-ai.com";
@@ -20,7 +20,7 @@ export const HOME_SCREEN_HEAD = [
 ].join("\n") + "\n";
 
 export const MANIFEST = JSON.stringify({
-  name: HOME_SCREEN_NAME,
+  name: APP_NAME,
   short_name: HOME_SCREEN_NAME,
   start_url: "/",
   scope: "/",
