@@ -489,6 +489,37 @@ export function redactPii(text: string): string {
 const str = (v: unknown, fallback = "") => (typeof v === "string" ? v : v == null ? fallback : String(v));
 const strOrNull = (v: unknown) => (typeof v === "string" && v.trim() ? v : typeof v === "number" ? String(v) : null);
 
+/** Limits the size of untrusted Live AI text before it reaches the browser. */
+function clipModelText(value: string, max: number): string {
+  if (value.length <= max) return value;
+  const cut = value.slice(0, max);
+  const last = cut.charCodeAt(cut.length - 1);
+  return last >= 0xd800 && last <= 0xdbff ? cut.slice(0, -1) : cut;
+}
+
+function capModelResult(r: TriageResult): TriageResult {
+  return {
+    ...r,
+    priorityReason: clipModelText(r.priorityReason, 700),
+    equipment: {
+      ...r.equipment,
+      type: clipModelText(r.equipment.type, 120),
+      model: r.equipment.model === null ? null : clipModelText(r.equipment.model, 120),
+      unitId: r.equipment.unitId === null ? null : clipModelText(r.equipment.unitId, 120),
+    },
+    faultSummary: clipModelText(r.faultSummary, 700),
+    probableParts: r.probableParts.map((p) => ({
+      ...p,
+      partNumber: clipModelText(p.partNumber, 80),
+      description: clipModelText(p.description, 200),
+      notes: clipModelText(p.notes, 300),
+    })),
+    recommendedNextAction: clipModelText(r.recommendedNextAction, 1000),
+    customerDraftReply: clipModelText(r.customerDraftReply, 2000),
+    missingInfo: r.missingInfo.slice(0, 10).map((m) => clipModelText(m, 200)),
+  };
+}
+
 /** Coerces arbitrary model output into a valid TriageResult, or throws if unusable. */
 export function normalizeResult(input: unknown): TriageResult {
   if (!input || typeof input !== "object") throw new TriageError("bad_model_output", "The model did not return a JSON object.", 502);
@@ -501,7 +532,7 @@ export function normalizeResult(input: unknown): TriageResult {
   const hoursNum = typeof eq.hours === "number" ? eq.hours : typeof eq.hours === "string" && eq.hours.trim() ? Number(eq.hours.replace(/,/g, "")) : null;
   const parts = Array.isArray(o.probableParts) ? o.probableParts : [];
   const conf = typeof o.confidence === "number" ? o.confidence : Number(o.confidence);
-  return {
+  return capModelResult({
     priority,
     priorityReason: str(o.priorityReason),
     category,
@@ -525,7 +556,7 @@ export function normalizeResult(input: unknown): TriageResult {
     customerDraftReply: str(o.customerDraftReply),
     missingInfo: Array.isArray(o.missingInfo) ? o.missingInfo.map((m) => str(m)).filter(Boolean) : [],
     confidence: Number.isFinite(conf) ? Math.max(0, Math.min(1, conf > 1 ? conf / 100 : conf)) : 0.5,
-  };
+  });
 }
 
 /** Pulls a JSON object out of model text that may be wrapped in code fences. */
@@ -565,6 +596,7 @@ export function buildProviderRequest(text: string, opts: LiveOptions): { url: st
         headers: { "content-type": "application/json", authorization: `Bearer ${opts.apiKey}` },
         body: JSON.stringify({
           model,
+          max_tokens: 1500,
           temperature: 0,
           messages: [
             { role: "system", content: TRIAGE_SYSTEM_PROMPT },

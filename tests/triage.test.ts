@@ -172,7 +172,7 @@ test("liveTriage parses OpenAI and Anthropic responses via injected fetch", asyn
 const post = (body: unknown) =>
   new Request("https://example.test/api/triage", {
     method: "POST",
-    headers: { "content-type": "application/json" },
+    headers: { "content-type": "application/json", origin: "https://triage.jmottram-ai.com" },
     body: typeof body === "string" ? body : JSON.stringify(body),
   });
 

@@ -6,7 +6,7 @@ import { handleTriage, MAX_BODY_BYTES } from "../src/index.ts";
 const req = (body: string) =>
   new Request("https://triage.jmottram-ai.com/api/triage", {
     method: "POST",
-    headers: { "content-type": "application/json" },
+    headers: { "content-type": "application/json", origin: "https://triage.jmottram-ai.com" },
     body,
   });
 

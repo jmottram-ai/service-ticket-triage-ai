@@ -1,3 +1,4 @@
+import { isAllowedOrigin } from "./origin.ts";
 /**
  * Cloudflare Worker: serves the static UI and the /api/triage endpoint.
  *
@@ -55,6 +56,7 @@ export interface TriageResponse {
 
 /** Core request handling, separated from the Worker entry so tests can call it with a mock fetch. */
 export async function handleTriage(request: Request, fetchImpl?: typeof fetch): Promise<Response> {
+  if (!isAllowedOrigin(request)) return errorResponse(new TriageError("origin_not_allowed", "This request did not come from an allowed site.", 403));
   const started = Date.now();
   // Same body cap approach as the other demos: reject oversized bodies before parsing.
   const declared = Number(request.headers.get("content-length") || 0);
