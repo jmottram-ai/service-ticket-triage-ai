@@ -23,13 +23,13 @@ export const CUSTOMER_FILTER_CSS = String.raw`/* customer filter */
 .queue-tools{width:100%;gap:8px 18px}
 .queue-tools #resetDemoData{margin-left:auto}
 .queue-filter{display:flex;align-items:center;gap:8px;max-width:100%}
-.queue-filter label{margin:0}
+.queue-filter label{margin:0;font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
 .queue-tools #queueCustomerFilter{width:270px;max-width:100%;min-width:0;text-overflow:ellipsis}
-.queue-tools #queueCustomerFilter.on{border-color:var(--brand2);background:#eef4fa;font-weight:600}
-.queue-clear{flex:none;border:1px solid var(--brand2);background:#fff;color:var(--brand);border-radius:8px;padding:6px 11px;font:inherit;font-size:13px;font-weight:600;cursor:pointer}
-.queue-clear:hover{background:#dfeaf5}
-.queue-clear:focus-visible,.queue-tools select:focus-visible{outline:2px solid var(--brand2);outline-offset:2px}
-.queue-empty{padding:18px 14px;border:1px dashed #b8c4d1;border-radius:8px;text-align:center;color:var(--ink)}
+.queue-tools #queueCustomerFilter.on{border-color:var(--accent);background:var(--selected);font-weight:600}
+.queue-clear{flex:none;border:1px solid var(--control-line);background:transparent;color:var(--text);border-radius:var(--radius-sm);padding:6px 11px;font:inherit;font-size:13px;font-weight:600;cursor:pointer;font-family:inherit}
+.queue-clear:hover{background:var(--hover);border-color:var(--accent)}
+.queue-clear:focus-visible,.queue-tools select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.queue-empty{padding:18px 14px;border:1px dashed var(--line-strong);border-radius:var(--radius-md);text-align:center;color:var(--text)}
 .queue-empty p{margin:0 0 10px}
 .queue-empty div{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
 .queue-empty .queue-clear{min-height:44px}

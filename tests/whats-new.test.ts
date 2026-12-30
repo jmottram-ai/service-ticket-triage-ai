@@ -38,7 +38,7 @@ test("what's new panel is closed in the served page and links to the roadmap in 
     const html = await getHtml(path);
     assert.match(html, /id="whatsNewPanel"[^>]* hidden>/);
     assert.match(html, /<a class="whats-new-history" id="whatsNewHistory" href="https:\/\/jmottram-ai\.com\/#roadmap">See full history<\/a>/);
-    assert.ok(html.indexOf('id="whatsNew"') < html.indexOf('<a class="home-link site-emblem-link"'));
+    assert.ok(html.indexOf('id="whatsNew"') > html.indexOf('<a class="home-link site-emblem-link"'));
   }
 });
 

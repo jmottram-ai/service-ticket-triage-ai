@@ -21,6 +21,7 @@ import {
   type TriageResult,
 } from "./triage.ts";
 import { renderUiHtml } from "./ui.ts";
+import { homeScreenResponse } from "./home-screen.ts";
 
 const HSTS_HEADER = "max-age=31536000; includeSubDomains";
 
@@ -134,6 +135,7 @@ const FAVICON_SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"
 
 interface WorkerEnv {
   ASSETS?: { fetch(request: Request): Promise<Response> };
+  HOME_ICONS_SOURCE?: string;
 }
 
 function decorateResponse(res: Response, url: URL, isMainPage = false): Response {
@@ -193,6 +195,8 @@ export async function handleRequest(request: Request, fetchImpl?: typeof fetch, 
       url
     );
   }
+  const home = await homeScreenResponse(request, url, fetchImpl, env?.HOME_ICONS_SOURCE);
+  if (home) return decorateResponse(home, url);
   if (url.pathname === "/sitemap.xml" && (request.method === "GET" || request.method === "HEAD")) {
     return decorateResponse(
       new Response(request.method === "HEAD" ? null : SITEMAP_XML, {
@@ -237,7 +241,7 @@ export async function handleRequest(request: Request, fetchImpl?: typeof fetch, 
           "referrer-policy": "strict-origin-when-cross-origin",
           "strict-transport-security": HSTS_HEADER,
           "content-security-policy":
-            "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline' https://static.cloudflareinsights.com; connect-src 'self' https://cloudflareinsights.com; img-src 'self' data: https://jmottram-ai.com; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+            "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline' https://static.cloudflareinsights.com; connect-src 'self' https://cloudflareinsights.com; img-src 'self' data: https://jmottram-ai.com; manifest-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
         },
       }),
       url,

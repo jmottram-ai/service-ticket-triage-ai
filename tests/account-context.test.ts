@@ -109,7 +109,7 @@ test("GET / without account keeps the default sample workspace", async () => {
   assert.match(html, /id="account-deep-link">null</);
   assert.match(html, /Try a synthetic sample/);
   assert.match(html, /fetch\('\/api\/samples'\)/);
-  assert.match(html, /<a class="home-link site-emblem-link" href="https:\/\/jmottram-ai.com">/);
+  assert.match(html, /<a class="home-link site-emblem-link" href="https:\/\/jmottram-ai.com" title=/);
   assert.match(html, /cloudflareinsights\.com\/beacon\.min\.js/);
   assert.match(res.headers.get("content-security-policy") ?? "", /default-src 'none'/);
 });

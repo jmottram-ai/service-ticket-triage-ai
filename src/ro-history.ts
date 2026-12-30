@@ -220,39 +220,40 @@ export function historyScript(): string {
 }
 
 export const RO_HISTORY_CSS = String.raw`/* repair order history */
-.hist-panel{max-width:1200px;margin:28px auto 0;padding:14px 16px;background:#eef1f4;border:1px solid #cfd6de;border-top:4px solid #7b8896;border-radius:10px}
+.hist-panel{max-width:calc(var(--page) - 2 * var(--gutter));margin:var(--gap) auto 0;padding:14px 16px;background:var(--card);border:var(--border);border-radius:var(--radius);width:calc(100% - 2 * var(--gutter));border-top:3px solid var(--line-strong)}
 .hist-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px 16px;flex-wrap:wrap}
-.hist-head h2{margin:0;font-size:15px;text-transform:uppercase;letter-spacing:.04em;color:#4b5b6b}
+.hist-head h2{margin:0;font-size:15.5px;text-transform:none;letter-spacing:0;color:var(--text);font-weight:700}
 .hist-list{list-style:none;margin:10px 0 0;padding:0;display:flex;flex-direction:column;gap:8px}
 .hist-list:empty{margin:0}
 .hist-head:has(.hist-choose:not([hidden])){align-items:center}
-.hist-choose{min-height:44px;border:1px solid var(--brand2);background:#fff;color:var(--brand);border-radius:8px;padding:6px 14px;font:inherit;font-size:13.5px;font-weight:600;cursor:pointer}
-.hist-choose:focus-visible{outline:2px solid var(--brand2);outline-offset:2px}
-.hist-row{background:#fafbfc;border:1px solid #d5dbe1;border-radius:8px;padding:10px 12px 4px}
-.hist-row.on{border-color:#4b5b6b;box-shadow:inset 3px 0 0 #4b5b6b}
+.hist-choose{min-height:44px;border:1px solid var(--control-line);background:transparent;color:var(--text);border-radius:var(--radius-sm);padding:6px 14px;font:inherit;font-size:13.5px;font-weight:600;cursor:pointer;font-family:inherit}
+.hist-choose:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.hist-row{background:var(--card2);border:var(--border);border-radius:var(--radius-md);padding:10px 12px 4px}
+.hist-row.on{border-color:var(--blue-line);box-shadow:inset 3px 0 0 var(--accent);background:var(--selected)}
 .hist-top{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;font-size:14px}
-.hist-no{font-weight:800;color:#33414f}
+.hist-no{font-weight:800;color:var(--text)}
 .hist-date{color:var(--muted);font-size:13px}
 .hist-unit{font-weight:600}
 .hist-tags{display:flex;flex-wrap:wrap;gap:6px;margin-left:auto}
-.hist-w-on{background:#fff4d6;color:#7a4b00;border-color:#e6b84d}
-.hist-w-off{background:#fff;color:#4b5b6b;border-color:#d5dbe1}
+.hist-w-on{background:var(--amber-bg);color:var(--amber-text);border-color:var(--amber-line)}
+.hist-w-off{background:var(--gray-bg);color:var(--gray-text);border-color:var(--gray-line)}
 .hist-cs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px 18px;margin:8px 0 0;font-size:13.5px;line-height:1.4}
 .hist-cs dt{font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
 .hist-cs dd{margin:0}
 .hist-actions{display:flex;flex-wrap:wrap;align-items:center;gap:0 12px}
-.hist-open,.hist-close{min-height:44px;border:0;background:none;color:var(--brand);font:inherit;font-size:13.5px;font-weight:700;padding:0 10px;margin-left:-10px;border-radius:6px;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
-.hist-open:hover,.hist-close:hover{background:#e3e9ef}
-.hist-open:focus-visible,.hist-close:focus-visible,.hist-detail h3:focus-visible{outline:2px solid var(--brand2);outline-offset:2px}
-.hist-detail{margin:4px 0 8px;background:#fff;border:2px solid #7b8896;border-radius:10px;padding:8px 16px 16px}
+.hist-open,.hist-close{min-height:44px;border:0;background:none;color:var(--accent);font:inherit;font-size:13.5px;font-weight:700;padding:0 10px;margin-left:-10px;border-radius:6px;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.hist-open:hover{background:var(--hover)}
+.hist-close:hover{background:var(--hover);border-color:var(--accent)}
+.hist-open:focus-visible,.hist-close:focus-visible,.hist-detail h3:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.hist-detail{margin:4px 0 8px;background:var(--card);border:1px solid var(--line-strong);border-radius:var(--radius);padding:8px 16px 16px}
 .hist-detail-bar{display:flex;justify-content:space-between;align-items:center;gap:8px;border-bottom:1px solid var(--line);margin-bottom:12px;padding-bottom:8px}
-.hist-detail h3{margin:0;font-size:14px;text-transform:uppercase;letter-spacing:.04em;color:#4b5b6b}
-.hist-close{margin:0;border:1px solid #c5cdd6;text-decoration:none;padding:0 14px}
+.hist-detail h3{margin:0;font-size:14px;text-transform:uppercase;letter-spacing:.04em;color:var(--text)}
+.hist-close{margin:0;border:1px solid var(--control-line);text-decoration:none;padding:0 14px;background:transparent;color:var(--text);border-radius:var(--radius-sm);font-family:inherit}
 .hist-detail textarea,.hist-detail .ro-c .k span,.hist-detail .ro-c label span,.hist-detail #roComplaintSource,.hist-detail #roWoStatusNote,.hist-detail #roWoStatus{display:none}
 .hist-detail .ro-fields>div:last-child .k{font-size:0}
 .hist-detail .ro-fields>div:last-child .k::before{content:"Completed on";font-size:12px}
 .hist-ro-text{overflow-wrap:anywhere}
-@media(max-width:760px){.hist-cs{grid-template-columns:1fr;gap:4px;font-size:13px}.hist-cs>div{display:grid;grid-template-columns:84px minmax(0,1fr);gap:6px}.hist-cs dt{font-size:10.5px;letter-spacing:.02em;padding-top:2px}.hist-tags{margin-left:0;width:100%}.hist-row{padding:8px 10px 0}.hist-top{gap:2px 10px}.hist-detail{padding:8px 10px 12px;margin:4px -6px 6px}.hist-detail .ro-fields{grid-template-columns:1fr 1fr;font-size:14px}.hist-panel{padding:12px 10px}}`;
+@media(max-width:760px){.hist-cs{grid-template-columns:1fr;gap:4px;font-size:13px}.hist-cs>div{display:grid;grid-template-columns:84px minmax(0,1fr);gap:6px}.hist-cs dt{font-size:10.5px;letter-spacing:.02em;padding-top:2px}.hist-tags{margin-left:0;width:100%}.hist-row{padding:8px 10px 0}.hist-top{gap:2px 10px}.hist-detail{padding:8px 10px 12px;margin:4px -6px 6px}.hist-detail .ro-fields{grid-template-columns:1fr 1fr;font-size:14px}}`;
 
 /** Runs inside the page's main closure and borrows its repair order detail. */
 export const RO_HISTORY_JS = String.raw`(function(){
