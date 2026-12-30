@@ -22,7 +22,9 @@ export const CUSTOMER_ALERTS_CSS = String.raw`/* customer alerts */
 .q-noupdate button{min-height:32px}
 .warranty-toggle,.cust-pref,.wo-extra{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
 .warranty-toggle label,.cust-pref label,.wo-extra label{margin:0}
-.warranty-toggle input,.cust-pref select,.wo-extra input,.wo-extra select{width:auto;min-height:44px}
+.cust-pref select,.wo-extra input,.wo-extra select{width:auto;min-height:44px}
+.warranty-toggle label{display:inline-flex;flex-direction:row;align-items:center;gap:10px;width:fit-content;min-width:44px;min-height:44px;padding:0 8px 0 0;margin:0;cursor:pointer;line-height:1.2}
+.warranty-toggle input{display:inline-block;flex:0 0 18px;width:18px;height:18px;min-width:18px;min-height:18px;margin:0;padding:0;cursor:pointer}
 .cust-log{margin-top:12px;border:1px solid var(--line);border-radius:var(--radius-md);padding:10px 12px;background:var(--card2)}
 .cust-log h3{margin:0 0 8px;font-size:13px}
 .cust-log ol{margin:0;padding-left:18px}

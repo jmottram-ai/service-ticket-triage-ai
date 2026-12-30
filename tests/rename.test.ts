@@ -9,7 +9,7 @@ import { getHtml, hasBrowser, openPage, pageErrors, useBrowser } from "./helpers
 
 useBrowser();
 
-const NOTE = "Repair order stages follow the work order status dropdown and customer approval, and every category in the single-line open ticket bar filters the list.";
+const NOTE = "The Warranty label now sits right beside its checkbox on tickets and work orders, with a larger tap area on phones.";
 const PROD = "https://triage.jmottram-ai.com";
 
 test("the product name is Service Coordinator in the header, titles, sharing tags and structured data", async () => {
