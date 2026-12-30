@@ -7,13 +7,13 @@ import { getHtml, hasBrowser, openPage, pageErrors, useBrowser } from "./helpers
 useBrowser();
 const handoff = (html: string) => (html.match(/<div class="suite-handoff"[\s\S]*?<\/div>/) || [""])[0];
 
-test("suite bar lists the four demos in order and marks the current one", async () => {
+test("suite bar lists the five demos in order and marks the current one", async () => {
   assert.deepEqual(SUITE_APPS.map((a) => a.label), ["Field Sales", "Service Coordinator", "Inventory"]);
   const html = await getHtml();
   assert.ok(html.indexOf('id="suiteTop"') < html.indexOf("<header>"));
   assert.match(html, /<span class="suite-item suite-current" aria-current="page">Service Coordinator<\/span>/);
   assert.ok(html.includes('href="https://map.jmottram-ai.com/?from=triage">Field Sales'));
-  assert.equal((html.match(/class="suite-item/g) ?? []).length, 4);
+  assert.equal((html.match(/class="suite-item/g) ?? []).length, 5);
   assert.ok(html.includes('href="https://inventory.jmottram-ai.com/?from=triage">Inventory'));
   assert.match(suiteBarHtml("inventory"), /aria-current="page">Inventory/);
   for (const a of SUITE_APPS) assert.ok(SUITE_BAR_JS.includes("'" + a.id + "': ['" + a.label + "', '" + a.url + "']"));
