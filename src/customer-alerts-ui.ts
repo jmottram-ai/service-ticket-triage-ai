@@ -32,7 +32,7 @@ export const CUSTOMER_ALERTS_CSS = String.raw`/* customer alerts */
 .cust-log li{margin:0 0 8px}
 .cust-log .sim-tag{display:inline-block;margin-left:6px;font-size:11px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
 .ticket-tools{margin-top:10px}
-.alert-layer{position:fixed;inset:0;pointer-events:none;z-index:35}
+.alert-layer{position:fixed;inset:0;pointer-events:none;z-index:45}
 .alert-phone,.alert-banner,.alert-tab{pointer-events:auto}
 .alert-phone{position:fixed;right:16px;bottom:16px;width:280px;max-width:calc(100vw - 24px);background:#0b1220;color:#e8eef8;border:2px solid #d7e3f4;border-radius:28px;padding:18px 14px 14px;box-shadow:0 12px 32px rgba(0,0,0,.45);opacity:0;transform:translateY(24px);transition:transform .35s ease,opacity .35s ease}
 .alert-phone.in{opacity:1;transform:translateY(0)}
@@ -362,6 +362,7 @@ export const CUSTOMER_ALERTS_JS = String.raw`(function(){
     var patch = { warranty: !!on };
     if (it.workOrder) patch.workOrder = Object.assign({}, it.workOrder, { warranty: { flagged: !!on, label: on ? 'Warranty flag: review coverage before billing' : 'Warranty flag: none detected' } });
     updateQueueItem(it.id, patch);
+    if (it.workOrder && roSession.repairOrder) roSession.repairOrder = Object.assign({}, roSession.repairOrder, { warranty: { flagged: !!on, label: on ? "Warranty flag: review coverage before billing" : "Warranty flag: none detected" } });
     renderRepairOrder(); renderQueue(); renderCustomerChrome();
   }
   function setPref(v){

@@ -11,7 +11,7 @@
  * No pricing, rates, margins, or totals are shown.
  */
 
-import { applyAdvance, applyStatus, stageForStatus, statusForStage } from "./wo-lifecycle.ts";
+import { applyAdvance, applyStatus, stageForStatus, statusForStage, WO_CLOSED_STATUS } from "./wo-lifecycle.ts";
 
 export const RO_STAGES = ["Intake", "Estimate", "Customer Approval", "Scheduled", "Invoiced"] as const;
 export type RoStage = (typeof RO_STAGES)[number];
@@ -411,6 +411,7 @@ export function repairOrderClientScript(): string {
     "var summarizeComplaintDemo = " + summarizeComplaintDemo.toString() + ";",
     "var resolveComplaint = " + resolveComplaint.toString() + ";",
     "var buildRepairOrder = " + buildRepairOrder.toString() + ";",
+    "var WO_CLOSED_STATUS = " + JSON.stringify(WO_CLOSED_STATUS) + ";",
     "var statusForStage = " + statusForStage.toString() + ";",
     "var stageForStatus = " + stageForStatus.toString() + ";",
 

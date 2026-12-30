@@ -41,7 +41,7 @@ export interface BuiltAlert {
   emailText: string;
 }
 
-const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+const ALERT_MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 
 export function equipmentPhrase(equipment: string | null | undefined): string {
@@ -57,7 +57,7 @@ export function visitPhrase(date: string | null | undefined, window: string | nu
   if (!m) return "";
   const dt = new Date(Date.UTC(+m[1]!, +m[2]! - 1, +m[3]!));
   if (Number.isNaN(dt.getTime())) return "";
-  const day = DAYS[dt.getUTCDay()] + ", " + MONTHS[dt.getUTCMonth()] + " " + dt.getUTCDate();
+  const day = DAYS[dt.getUTCDay()] + ", " + ALERT_MONTHS[dt.getUTCMonth()] + " " + dt.getUTCDate();
   const w = String(window || "").trim();
   return w ? day + ", " + w : day;
 }
@@ -238,7 +238,7 @@ export function customerAlertsClientScript(): string {
     "var CANNED_REPLIES = " + JSON.stringify(CANNED_REPLIES) + ";",
     "var TIME_WINDOWS = " + JSON.stringify(TIME_WINDOWS) + ";",
     "var SYNTHETIC_TECHS = " + JSON.stringify(SYNTHETIC_TECHS) + ";",
-    "var MONTHS = " + JSON.stringify(MONTHS) + ";",
+    "var ALERT_MONTHS = " + JSON.stringify(ALERT_MONTHS) + ";",
     "var DAYS = " + JSON.stringify(DAYS) + ";",
     ...fns.map((fn) => "var " + fn.name + " = " + fn.toString() + ";"),
   ].join("\n");
