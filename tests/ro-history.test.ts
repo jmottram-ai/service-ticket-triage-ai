@@ -77,7 +77,7 @@ test("browser: past repair orders open read-only in the shared detail and never 
       const d = $('historyDetail');
       const opened = { inside: d.contains($('repairOrder')), no: $('roNumber').textContent, focus: document.activeElement.id,
         editable: [...d.querySelectorAll('textarea,select,input')].filter((e) => e.offsetParent !== null).length,
-        advance: $('roAdvance').hidden, text: d.innerText };
+        text: d.innerText };
       $('historyClose').click();
       const closed = { home: $('woCard').contains($('repairOrder')), focus: document.activeElement === btn, no: $('roNumber').textContent, ro: $('roCause').readOnly };
       const same = q() === before;
@@ -93,7 +93,6 @@ test("browser: past repair orders open read-only in the shared detail and never 
     assert.equal(r.opened.no, first.roNumber);
     assert.equal(r.opened.focus, "historyDetailTitle");
     assert.equal(r.opened.editable, 0);
-    assert.equal(r.opened.advance, true);
     for (const v of [first.cause, first.correction, first.dateLabel, "Completed"]) assert.ok(r.opened.text.includes(v), v);
     assert.deepEqual(r.closed, { home: true, focus: true, no: "", ro: false });
     assert.equal(r.same, true);

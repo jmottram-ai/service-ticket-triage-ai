@@ -46,7 +46,6 @@ test("triggers fire once for the table events and stay quiet for internal change
   assert.equal(alertForAction("statusChange", base, { ...base, woStatus: "Tech Assigned" }), null);
   assert.equal(alertForAction("statusChange", { ...base, woStatus: "Tech Assigned" }, { ...base, woStatus: "Waiting for Approval" }), "Estimate ready");
   assert.equal(alertForAction("sendEstimate", base, base), "Estimate ready");
-  assert.equal(alertForAction("advanceStage", base, { ...base, stageIndex: 2, woStatus: "Waiting for Tech" }), "Estimate ready");
   assert.equal(alertForAction("close", { ...base, woStatus: "Tech Assigned" }, { ...base, status: "Closed", woStatus: "Completed" }), "Complete");
   assert.equal(alertForAction("sendUpdate", base, base), "General update");
   for (const s of ["Waiting for Tech", "Tech Assigned", "Tech Working on It"]) {

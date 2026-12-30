@@ -1,6 +1,6 @@
 /**
  * Single source of truth for repair-order lifecycle stages and work order statuses.
- * Advancing a stage updates the status; changing the status updates the stage.
+ * The lifecycle is read-only: changing the work order status or approving an estimate updates the stage.
  */
 
 export const RO_STAGES = ["Intake", "Estimate", "Customer Approval", "Scheduled", "Invoiced"] as const;
@@ -35,11 +35,6 @@ export function stageForStatus(status: string | null | undefined, currentStage =
   if (status === "Waiting for Approval") return stage <= 2 ? stage : 1;
   if (status === "Waiting for Tech" || status === "Waiting for Parts" || status === "Tech Assigned" || status === "Tech Working on It") return 3;
   return stage;
-}
-
-export function applyAdvance(stageIndex: number, woStatus?: string | null): { stageIndex: number; woStatus: WoStatus | WoClosed } {
-  const next = Math.min((Number(stageIndex) || 0) + 1, 4);
-  return { stageIndex: next, woStatus: statusForStage(next, woStatus) };
 }
 
 export function applyStatus(status: string, stageIndex: number): { stageIndex: number; woStatus: string } {

@@ -1,16 +1,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { hasBrowser, openPage, pageErrors, useBrowser } from "./helpers/browser.ts";
-import { applyAdvance } from "../src/wo-lifecycle.ts";
 
 useBrowser();
 
 const sleep = (ms: number) => "new Promise((r) => setTimeout(r, " + ms + "))";
-
-test("advancing from Scheduled reaches Invoiced and keeps the work order open", () => {
-  assert.deepEqual(applyAdvance(3, "Tech Assigned"), { stageIndex: 4, woStatus: "Complete, waiting to close" });
-  assert.deepEqual(applyAdvance(3, "Tech Working on It"), { stageIndex: 4, woStatus: "Complete, waiting to close" });
-});
 
 for (const width of [320, 390, 768, 1440]) {
   test("browser: choosing a New ticket collapses the queue into a slim bar at " + width + "px", async (t) => {
@@ -93,8 +87,8 @@ test("browser: New Tickets and Complete, waiting to close tiles filter and follo
     await page.eval(sleep(400));
     c = await page.eval<any>(counts);
     assert.equal(c.nw, start.nw - 1);
-    // Advance to Invoiced: Complete, waiting to close becomes 1 and the work order stays open.
-    for (let i = 0; i < 4; i++) { await page.eval("document.getElementById('roAdvance').click()"); await page.eval(sleep(200)); }
+    // Select Complete, waiting to close: Invoiced., waiting to close becomes 1 and the work order stays open.
+    await page.eval("(() => { const s = document.getElementById('roWoStatus'); s.value = 'Complete, waiting to close'; s.dispatchEvent(new Event('change', { bubbles: true })); })()");
     await page.eval("document.querySelector('.kpi-btn[data-filter=\"completeopen\"]').click()");
     await page.eval(sleep(200));
     c = await page.eval<any>(counts);
@@ -118,9 +112,9 @@ test("browser: New Tickets and Complete, waiting to close tiles filter and follo
     assert.equal(await page.eval<string>("document.querySelector('#roStages li.current').textContent"), "Invoiced");
     assert.deepEqual(await page.eval("Array.from(document.querySelectorAll('#roWoStatus option')).map((o) => o.value)"),
       ["Waiting for Parts", "Waiting for Tech", "Waiting for Approval", "Tech Assigned", "Tech Working on It", "Complete, waiting to close"]);
-    // Move back to Scheduled, advance to Invoiced again, then close it.
+    // Move back to Scheduled, select Invoiced again, then close it.
     await page.eval("(() => { const s = document.getElementById('roWoStatus'); s.value = 'Tech Assigned'; s.dispatchEvent(new Event('change', { bubbles: true })); })()");
-    await page.eval("document.getElementById('roAdvance').click()");
+    await page.eval("(() => { const s = document.getElementById('roWoStatus'); s.value = 'Complete, waiting to close'; s.dispatchEvent(new Event('change', { bubbles: true })); })()");
     await page.eval(sleep(200));
     await page.eval(sleep(300));
     c = await page.eval<any>(counts);

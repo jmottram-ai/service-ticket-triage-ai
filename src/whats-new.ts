@@ -8,7 +8,7 @@ export const WHATS_NEW = {
   date: "Dec 30",
   // Add newer release notes above this one, three lines at most.
   notes: [
-    "Repair order stages and work order status stay in sync, and every category in the open ticket bar filters the list.",
+    "Repair order stages follow the work order status dropdown and customer approval, and every category in the open ticket bar filters the list.",
     "Send simulated customer updates the customer can approve or answer, and the next update replies to them. Nothing is actually sent.",
     "Flag Warranty on a ticket or work order, and picking a new ticket brings the workspace to the top.",
   ],

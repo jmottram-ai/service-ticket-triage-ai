@@ -293,8 +293,8 @@ export const CUSTOMER_ALERTS_JS = String.raw`(function(){
       pending.open = false; saveQueueStore(); paintWaitTab(); hideAlert(); return;
     }
     var nextStatus = it.workOrder.techName ? 'Tech Assigned' : 'Waiting for Tech';
-    var synced = applyStatus(nextStatus, 3);
-    var wo = Object.assign({}, it.workOrder, { woStatus: synced.woStatus, stageIndex: 3, estimateSent: true });
+    var synced = applyStatus(nextStatus, it.workOrder.stageIndex);
+    var wo = Object.assign({}, it.workOrder, { woStatus: synced.woStatus, stageIndex: synced.stageIndex, estimateSent: true });
     updateQueueItem(id, { workOrder: wo });
     pending.open = false;
     logUpdate(findQueueItem(id), { kind: 'Estimate approved', channel: channelLabel(prefOf(it)), at: new Date().toISOString(), text: 'Estimate approved by customer (simulated)', simulated: true });

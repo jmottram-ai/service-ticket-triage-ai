@@ -215,7 +215,6 @@ export type AlertAction =
   | "techOnTheWay"
   | "sendEstimate"
   | "statusChange"
-  | "advanceStage"
   | "close"
   | "approve"
   | "sendUpdate"
@@ -250,13 +249,6 @@ export function alertForAction(action: AlertAction, prev: ChangeSnapshot, next: 
     if (next.woStatus === prev.woStatus) return null;
     if (next.woStatus === "Waiting for Parts") return "Waiting on parts";
     if (next.woStatus === "Waiting for Approval") return "Estimate ready";
-    if (next.woStatus === "Completed") return "Complete";
-    return null;
-  }
-  if (action === "advanceStage") {
-    if ((next.stageIndex || 0) === (prev.stageIndex || 0)) return null;
-    if (next.woStatus === "Waiting for Parts" && prev.woStatus !== "Waiting for Parts") return "Waiting on parts";
-    if (next.stageIndex === 2 && prev.stageIndex !== 2) return "Estimate ready";
     if (next.woStatus === "Completed") return "Complete";
     return null;
   }

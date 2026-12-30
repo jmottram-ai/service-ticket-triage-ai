@@ -11,7 +11,7 @@
  * No pricing, rates, margins, or totals are shown.
  */
 
-import { applyAdvance, applyStatus, stageForStatus, statusForStage, WO_CLOSED_STATUS } from "./wo-lifecycle.ts";
+import { applyStatus, stageForStatus, statusForStage, WO_CLOSED_STATUS } from "./wo-lifecycle.ts";
 
 export const RO_STAGES = ["Intake", "Estimate", "Customer Approval", "Scheduled", "Invoiced"] as const;
 export type RoStage = (typeof RO_STAGES)[number];
@@ -74,7 +74,6 @@ export type RoEvent =
   | { type: "deepLink"; ticketKey?: string | null }
   | { type: "triage"; ticketKey?: string | null }
   | { type: "clickCreateWorkOrder"; triage?: RoTriageInput | null; context?: RoContext | null }
-  | { type: "advanceStage" }
   | { type: "setWoStatus"; status?: string | null }
   | { type: "reset" };
 
@@ -370,11 +369,6 @@ export function reduceRoSession(session: RoSession | null | undefined, event: Ro
     case "clickCreateWorkOrder":
       if (!s.triaged || s.repairOrder) return s;
       return { ticketKey: s.ticketKey, triaged: true, repairOrder: buildRepairOrder(event.triage, event.context) };
-    case "advanceStage": {
-      if (!s.repairOrder) return s;
-      const synced = applyAdvance(s.repairOrder.stageIndex, s.repairOrder.woStatus);
-      return { ticketKey: s.ticketKey, triaged: s.triaged, repairOrder: { ...s.repairOrder, stageIndex: synced.stageIndex, woStatus: synced.woStatus } };
-    }
     case "setWoStatus": {
       if (!s.repairOrder || !event.status) return s;
       const synced = applyStatus(String(event.status), s.repairOrder.stageIndex);
@@ -415,7 +409,6 @@ export function repairOrderClientScript(): string {
     "var statusForStage = " + statusForStage.toString() + ";",
     "var stageForStatus = " + stageForStatus.toString() + ";",
 
-    "var applyAdvance = " + applyAdvance.toString() + ";",
     "var applyStatus = " + applyStatus.toString() + ";",
     "var reduceRoSession = " + reduceRoSession.toString() + ";",
   ].join("\n");

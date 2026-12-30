@@ -9,33 +9,6 @@ async function openWorkOrder(page: Awaited<ReturnType<typeof openPage>>) {
   await waitFor(() => page.eval<boolean>("document.getElementById('repairOrder').getAttribute('data-ro-created') === 'true'"));
 }
 
-test("browser: advancing a stage updates the status dropdown and the reverse survives reload", async (t) => {
-  if (!hasBrowser()) return t.skip("Chrome not available");
-  const page = await openPage("/?account=lone-star-pipeline");
-  try {
-    await page.eval("localStorage.clear()");
-    await openWorkOrder(page);
-    const start = await page.eval<any>("({ stage: document.querySelector('#roStages li.current').textContent, status: document.getElementById('roWoStatus').value })");
-    await page.eval("document.getElementById('roAdvance').click()");
-    const after = await page.eval<any>("({ stage: document.querySelector('#roStages li.current').textContent, status: document.getElementById('roWoStatus').value })");
-    assert.notEqual(after.stage, start.stage);
-    await page.eval("(() => { const s = document.getElementById('roWoStatus'); s.value = 'Waiting for Parts'; s.dispatchEvent(new Event('change')); })()");
-    assert.equal(await page.eval("document.querySelector('#roStages li.current').textContent"), "Scheduled");
-    assert.equal(await page.eval("document.getElementById('roWoStatus').value"), "Waiting for Parts");
-    const id = await page.eval<string>("document.querySelector('#queueList .queue-row.on').getAttribute('data-queue-id')");
-    await page.close();
-    const again = await openPage("/?account=lone-star-pipeline");
-    try {
-      await again.eval("document.querySelector('[data-queue-id=\"" + id + "\"] .queue-open').click()");
-      assert.equal(await again.eval("document.getElementById('roWoStatus').value"), "Waiting for Parts");
-      assert.equal(await again.eval("document.querySelector('#roStages li.current').textContent"), "Scheduled");
-    } finally { await again.close(); }
-  } catch (e) {
-    try { await page.close(); } catch {}
-    throw e;
-  }
-});
-
 test("browser: creating a work order does not send an estimate alert, and Approve works once", async (t) => {
   if (!hasBrowser()) return t.skip("Chrome not available");
   const page = await openPage("/");

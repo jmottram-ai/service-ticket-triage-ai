@@ -362,8 +362,7 @@ button.ro-create:hover{background:var(--low);filter:brightness(1.08)}
           <div class="k" style="margin-top:14px;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)">Lifecycle</div>
           <ol class="ro-stages" id="roStages" aria-label="Repair order lifecycle"></ol>
           <div class="ro-stage-actions">
-            <span class="muted" id="roStageLabel"></span>
-            <button type="button" class="small" id="roAdvance">Advance stage (simulated)</button>
+            <span class="muted" id="roStageLabel" aria-live="polite"></span>
           </div>
           <div class="k" style="margin-top:14px;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)">Simulated Parts &amp; Labor Summary</div>
           <div id="roLines" style="margin-top:4px"></div>
@@ -898,6 +897,8 @@ button.ro-create:hover{background:var(--low);filter:brightness(1.08)}
     var it = findQueueItem(currentQueueId);
     if (WO_STATUSES.indexOf(v) < 0 || !it || !roSession.repairOrder || it.status !== 'Converted to WO') { renderRepairOrder(); return; }
     var prev = { status: it.status, woStatus: roSession.repairOrder.woStatus, stageIndex: roSession.repairOrder.stageIndex, appointmentDate: roSession.repairOrder.appointmentDate, appointmentWindow: roSession.repairOrder.appointmentWindow, techName: roSession.repairOrder.techName };
+    // Start from the saved work order so a sent estimate or other saved change is kept.
+    if (it.workOrder) roSession = { ticketKey: roSession.ticketKey, triaged: roSession.triaged, repairOrder: it.workOrder };
     roSession = reduceRoSession(roSession, { type: 'setWoStatus', status: v });
     updateQueueItem(it.id, { workOrder: roSession.repairOrder });
     if (window.__serviceAlerts) window.__serviceAlerts.maybeAlert(v === roSession.repairOrder.woStatus && prev.woStatus === v ? 'sameValue' : 'statusChange', prev, findQueueItem(it.id));
@@ -960,8 +961,6 @@ button.ro-create:hover{background:var(--low);filter:brightness(1.08)}
     renderWoStatusControl(ro);
     if (ro.woStatus && $('roWoStatus') && !$('roWoStatus').disabled && WO_STATUSES.indexOf(ro.woStatus) >= 0) $('roWoStatus').value = ro.woStatus;
     $('roStageLabel').textContent = 'Current stage: ' + ro.stages[ro.stageIndex] + ' (' + (ro.stageIndex + 1) + ' of ' + ro.stages.length + ')';
-    $('roAdvance').disabled = ro.stageIndex >= ro.stages.length - 1;
-    $('roAdvance').hidden = ro.stageIndex >= ro.stages.length - 1;
     var t = document.createElement('table');
     t.className = 'ro-lines';
     t.innerHTML = '<thead><tr><th>Type</th><th>Description</th><th>Qty</th></tr></thead>';
@@ -1053,19 +1052,6 @@ button.ro-create:hover{background:var(--low);filter:brightness(1.08)}
     });
     renderRepairOrder();
     if (roSession.repairOrder) { saveCreatedWorkOrder(); $('repairOrder').scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }
-  });
-  $('roAdvance').addEventListener('click', function(){
-    var it = findQueueItem(currentQueueId);
-    var prev = it && it.workOrder ? { status: it.status, woStatus: it.workOrder.woStatus, stageIndex: it.workOrder.stageIndex, appointmentDate: it.workOrder.appointmentDate, appointmentWindow: it.workOrder.appointmentWindow, techName: it.workOrder.techName } : {};
-    roSession = reduceRoSession(roSession, { type: 'advanceStage' });
-    renderRepairOrder();
-    if (it && roSession.repairOrder && it.status === 'Converted to WO') {
-      // Reaching Invoiced does not close the work order; the Close button does.
-      updateQueueItem(it.id, { workOrder: roSession.repairOrder });
-      if (window.__serviceAlerts) window.__serviceAlerts.maybeAlert('advanceStage', prev, findQueueItem(it.id));
-    }
-    renderQueue();
-    renderAccountChips();
   });
 /*__HISTORY_JS__*/
 /*__CRM_JS__*/
