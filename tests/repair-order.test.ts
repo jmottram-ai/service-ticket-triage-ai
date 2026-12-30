@@ -239,13 +239,13 @@ function assertNoRo(state: any, when: string) {
   assert.equal(state.roNumber, "", "no RO number " + when);
 }
 
-test("browser: landing view shows the New cue and no repair order", async (t) => {
+test("browser: landing view has no New banner, keeps the news in the what's new panel, and shows no repair order", async (t) => {
   if (!cdp) return t.skip("Chrome not available");
   const page = await openPage("/");
   try {
-    const cue = await page.eval<string>("document.getElementById('roCue').textContent");
-    assert.match(cue, /New/);
-    assert.match(cue, /Create Work Order/);
+    assert.equal(await page.eval<boolean>("document.getElementById('roCue') === null"), true);
+    const cue = await page.eval<string>("document.getElementById('whatsNewPanel').textContent");
+    assert.match(cue, /simulated repair order/i);
     assertNoRo(await page.eval(RO_STATE), "on landing");
   } finally { await page.close(); }
 });
@@ -324,7 +324,7 @@ test("browser: (a) ?account= deep link from the Territory Map never creates an R
     await waitFor(() => page.eval<boolean>("document.getElementById('repairOrder').getAttribute('data-ro-created') === 'true'"));
     const ro = await page.eval<any>("({ account: document.getElementById('roAccount').textContent, source: document.getElementById('roSource').textContent, overflow: document.documentElement.scrollWidth > window.innerWidth })");
     assert.equal(ro.account, "Heartland Earthworks");
-    assert.equal(ro.source, "Territory Map account link");
+    assert.equal(ro.source, "Field Sales account link");
     assert.equal(ro.overflow, false, "mobile layout must not scroll horizontally");
   } finally { await page.close(); }
 });

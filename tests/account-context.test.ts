@@ -119,8 +119,9 @@ test("GET /?account= injects a sanitized account payload and banner markup", asy
   assert.equal(res.status, 200);
   const html = await res.text();
   assert.match(html, /Account context/);
-  assert.match(html, /← Back to Territory Map/);
-  assert.match(html, /Clear account filter/);
+  assert.match(html, /← Back to Field Sales/);
+  assert.match(html, /Clear customer/);
+  assert.doesNotMatch(html, /Clear account filter/);
   assert.match(html, /https:\/\/map\.jmottram-ai\.com/);
   const payloadMatch = html.match(/<script type="application\/json" id="account-deep-link">([\s\S]*?)<\/script>/);
   assert.ok(payloadMatch);

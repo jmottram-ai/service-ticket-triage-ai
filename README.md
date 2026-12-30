@@ -60,6 +60,33 @@ The repair order is never created by loading a sample, typing or pasting a ticke
 
 Automated tests in `tests/repair-order.test.ts` cover the lifecycle and drive the real page in headless Chrome to prove that (a) no repair order exists after a ticket loads or is triaged, including through a `?account=` deep link, and (b) a repair order is created only after the **Create Work Order** click. If Chrome is not installed, the browser tests are skipped and the lifecycle tests still run.
 
+## Repair order history
+
+Below the service queue, each of the 26 map customers has three or four past repair orders. Every entry shows the RO number, completion date, unit, the 3 Cs (Complaint, Cause, Correction), a warranty flag and the status **Completed**. **View repair order** opens it in the same repair order detail used for open work, read-only.
+
+- History is synthetic and derived only from the account id, so it is identical on every load. Dates fall before the demo's fixed "today" (December 28, 2026).
+- Lines show quantities only. There are no prices, rates, costs or totals.
+- History is a separate dataset (`src/ro-history.ts`). It is never added to the queue, saved in the browser, or counted in open totals or status filters.
+- History follows the customer chosen in the queue's **Customer** filter. With **All customers** selected it asks you to choose one. An unknown `?account=` id has no history.
+
+## CRM link
+
+Every ticket, work order and past repair order for one of the 26 known customers has an **Open CRM record** link to `https://map.jmottram-ai.com/?view=crm&account=<id>&from=triage`. The link also appears above the ticket text for the item currently open. Samples, unassigned submissions and unknown account ids get no link.
+
+## Suite bar and handoff banner
+
+A slim bar above the header links the three demos: Field Sales, Triage and Inventory. The current demo is marked. Links out to the other demos add `from=triage`.
+
+Arriving with `?from=field-sales` or `?from=inventory` shows a dismissible banner naming that demo, with a link back. The older `?from=map` is also accepted and shown as Field Sales. Any other value is ignored and never written into the page. On an account page only one back link is shown: for Field Sales, the banner's link replaces **← Back to Field Sales** until the banner is dismissed.
+
+Both bars scroll away with the page. The styles, markup and script live in `src/suite-bar.ts`. To reuse them in another demo, copy the markup, `SUITE_BAR_CSS` and `SUITE_BAR_JS` and set that demo's id; without server rendering the script builds the banner itself.
+
+## Customer filter
+
+The **Customer** filter beside the status filter narrows the queue to one of the 26 customers. Customers are listed alphabetically with their open count, and the filter combines with the status filter. **Clear customer** beside the filter returns to **All customers**. It is the only clear control.
+
+The filter and `?account=` share one state. Arriving from the map selects that customer, and changing the filter updates the address without reloading or adding Back-button steps. The summary, repair order history, CRM links and **← Back to Field Sales** follow the selection, and new tickets are filed under it. If nothing matches, the queue says so and offers buttons to widen the view. An unknown but valid account id keeps its existing scoped view and can be cleared; a malformed one falls back to all customers.
+
 ## Architecture
 
 ~~~mermaid
@@ -126,10 +153,10 @@ https://triage.jmottram-ai.com/?account=heartland-earthworks&accountName=Heartla
 | Parameter | Required | Purpose |
 |-----------|----------|---------|
 | `account` | Yes | Account slug from the map, e.g. `heartland-earthworks` |
-| `accountName` | No | Display name. If omitted, the slug is humanized (`heartland-earthworks` → `Heartland Earthworks`) |
+| `accountName` | No | Ignored for the 26 known accounts, which always use their full name. For other ids it is the display name. If omitted, the slug is humanized (`heartland-earthworks` → `Heartland Earthworks`) |
 | `openTickets` | No | Open-ticket count shown in the banner. If omitted, the count is derived from the generated tickets |
 
-When `?account=` is present, the UI shows an account context banner with a link back to [Territory Coverage Map AI](https://map.jmottram-ai.com), a **Clear account filter** button, and a deterministic set of synthetic open tickets for that account. The first ticket is pre-loaded so Demo Mode or BYOK Live AI can triage it immediately. Query values are sanitized before display. Without `?account=`, the default five-sample workspace is unchanged.
+When `?account=` is present, the UI shows an account context banner with a link back to [Territory Coverage Map AI](https://map.jmottram-ai.com), and a deterministic set of synthetic open tickets for that account. The first ticket is pre-loaded so Demo Mode or BYOK Live AI can triage it immediately. Query values are sanitized before display. Without `?account=`, the default five-sample workspace is unchanged.
 
 Errors return `{ "error": { "code": "...", "message": "..." } }` with an appropriate status (400 invalid input, 401 missing/rejected key, 413 text over 8,000 characters, 429 provider rate limit, 502 provider or output problem).
 
@@ -205,6 +232,10 @@ src/triage.ts             Types, synthetic catalog, demo rule engine, live LLM p
 src/account-context.ts    Query parsing, sanitization, and deterministic account tickets
 src/ui.ts                 Single-page UI (no build step, no external assets)
 src/repair-order.ts        Simulated Repair Order lifecycle and content (shared by UI and tests)
+src/ro-history.ts         Per-customer read-only repair order history
+src/crm-link.ts           Links from tickets and repair orders to the customer's CRM record
+src/suite-bar.ts          Shared suite bar and ?from= handoff banner
+src/customer-filter.ts    Queue customer filter, shared with the ?account= state
 data/sample-tickets.json  5 synthetic service tickets
 tests/triage.test.ts      Unit + HTTP handler tests (provider calls mocked)
 tests/account-context.test.ts  Account deep-link parsing, XSS, and default-view tests
