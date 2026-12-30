@@ -245,7 +245,7 @@ test("browser: landing view has no New banner, keeps the news in the what's new 
   try {
     assert.equal(await page.eval<boolean>("document.getElementById('roCue') === null"), true);
     const cue = await page.eval<string>("document.getElementById('whatsNewPanel').textContent");
-    assert.match(cue, /simulated repair order/i);
+    assert.match(cue, /work order status/i);
     assertNoRo(await page.eval(RO_STATE), "on landing");
   } finally { await page.close(); }
 });

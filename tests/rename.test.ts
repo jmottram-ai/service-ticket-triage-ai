@@ -9,7 +9,7 @@ import { getHtml, hasBrowser, openPage, pageErrors, useBrowser } from "./helpers
 
 useBrowser();
 
-const NOTE = "This is the Service Ticket Triage demo under a new name: Service Coordinator.";
+const NOTE = "Advancing a repair order stage now updates the work order status, and changing the status updates the stage.";
 const PROD = "https://triage.jmottram-ai.com";
 
 test("the product name is Service Coordinator in the header, titles, sharing tags and structured data", async () => {

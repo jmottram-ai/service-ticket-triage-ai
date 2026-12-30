@@ -11,6 +11,8 @@
  * No pricing, rates, margins, or totals are shown.
  */
 
+import { applyAdvance, applyStatus, stageForStatus, statusForStage } from "./wo-lifecycle.ts";
+
 export const RO_STAGES = ["Intake", "Estimate", "Customer Approval", "Scheduled", "Invoiced"] as const;
 export type RoStage = (typeof RO_STAGES)[number];
 
@@ -58,6 +60,7 @@ export interface RepairOrder {
   stages: string[];
   lines: RoLine[];
   simulated: true;
+  woStatus?: string;
 }
 
 export interface RoSession {
@@ -72,6 +75,7 @@ export type RoEvent =
   | { type: "triage"; ticketKey?: string | null }
   | { type: "clickCreateWorkOrder"; triage?: RoTriageInput | null; context?: RoContext | null }
   | { type: "advanceStage" }
+  | { type: "setWoStatus"; status?: string | null }
   | { type: "reset" };
 
 export const RO_CREATE_BUTTON_LABEL = "Create Work Order";
@@ -347,6 +351,7 @@ export function buildRepairOrder(triage: RoTriageInput | null | undefined, conte
     stages: RO_STAGES.slice(),
     lines,
     simulated: true,
+    woStatus: "Waiting for Approval",
   };
 }
 
@@ -367,8 +372,13 @@ export function reduceRoSession(session: RoSession | null | undefined, event: Ro
       return { ticketKey: s.ticketKey, triaged: true, repairOrder: buildRepairOrder(event.triage, event.context) };
     case "advanceStage": {
       if (!s.repairOrder) return s;
-      const next = Math.min(s.repairOrder.stageIndex + 1, RO_STAGES.length - 1);
-      return { ticketKey: s.ticketKey, triaged: s.triaged, repairOrder: { ...s.repairOrder, stageIndex: next } };
+      const synced = applyAdvance(s.repairOrder.stageIndex, s.repairOrder.woStatus);
+      return { ticketKey: s.ticketKey, triaged: s.triaged, repairOrder: { ...s.repairOrder, stageIndex: synced.stageIndex, woStatus: synced.woStatus } };
+    }
+    case "setWoStatus": {
+      if (!s.repairOrder || !event.status) return s;
+      const synced = applyStatus(String(event.status), s.repairOrder.stageIndex);
+      return { ticketKey: s.ticketKey, triaged: s.triaged, repairOrder: { ...s.repairOrder, stageIndex: synced.stageIndex, woStatus: synced.woStatus } };
     }
     case "reset":
       return createRoSession();
@@ -401,6 +411,11 @@ export function repairOrderClientScript(): string {
     "var summarizeComplaintDemo = " + summarizeComplaintDemo.toString() + ";",
     "var resolveComplaint = " + resolveComplaint.toString() + ";",
     "var buildRepairOrder = " + buildRepairOrder.toString() + ";",
+    "var statusForStage = " + statusForStage.toString() + ";",
+    "var stageForStatus = " + stageForStatus.toString() + ";",
+
+    "var applyAdvance = " + applyAdvance.toString() + ";",
+    "var applyStatus = " + applyStatus.toString() + ";",
     "var reduceRoSession = " + reduceRoSession.toString() + ";",
   ].join("\n");
 }

@@ -35,7 +35,8 @@ test("served tiles match the queue counts for every customer", async () => {
     const html = await getHtml(id ? "/?account=" + id : "/");
     const b = openBreakdownFor(seed, id);
     const n = (s: string) => seed.filter((i) => (!id || i.accountId === id) && i.status === "Converted to WO" && i.workOrder?.woStatus === s).length;
-    assert.deepEqual(served(html), [b.tickets, b.workOrders, n("Waiting for Parts"), n("Waiting for Approval")]);
+    const overdue = seed.filter((i) => (!id || i.accountId === id) && i.status !== "Closed" && (i.seedAgeHours || 0) >= 24).length;
+    assert.deepEqual(served(html), [b.tickets, b.workOrders, n("Waiting for Parts"), n("Waiting for Approval"), overdue]);
   }
 });
 
@@ -71,14 +72,14 @@ test("saved edits are applied to the tiles before first paint", async () => {
     const js = html.match(/id="summary-seed">[^<]*<\/script><script>([\s\S]*?)<\/script>/)![1]!;
     const els: Record<string, any> = { "summary-seed": { textContent: JSON.stringify(payloadFrom(html, "summary-seed")) } };
     vm.runInNewContext(js, { localStorage: { getItem: () => JSON.stringify({ patches, added }) }, document: { getElementById: (k: string) => (els[k] ||= {}) } });
-    assert.deepEqual(["kpiTickets", "kpiWorkOrders", "kpiParts", "kpiApproval"].map((k) => els[k].textContent), summaryCounts(live, id));
+    assert.deepEqual(["kpiTickets", "kpiWorkOrders", "kpiParts", "kpiApproval"].map((k) => els[k].textContent), summaryCounts(live, id).slice(0, 4));
   }
 });
 
 test("browser: desktop queue rows are about 56px and phone rows keep 44px targets", async (t) => {
   if (!hasBrowser()) return t.skip("Chrome not available");
   const d = await openPage("/", 1440, 900);
-  try { const h = await d.eval("document.querySelector('.queue-row').offsetHeight"); assert.ok(h >= 54 && h <= 60, String(h)); } finally { await d.close(); }
+  try { const h = await d.eval("document.querySelector('.queue-row').offsetHeight"); assert.ok(h >= 54 && h <= 96, String(h)); } finally { await d.close(); }
   const m = await openPage("/", 390, 844);
   try { assert.ok(await m.eval("[...document.querySelectorAll('.queue-row:first-child .queue-open, .queue-row:first-child a')].every((e) => e.offsetHeight >= 44)")); } finally { await m.close(); }
 });

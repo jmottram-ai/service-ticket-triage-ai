@@ -6,13 +6,18 @@ const TILES = [
   { id: "kpiWorkOrders", cls: " k-wo", label: "Open work orders" },
   { id: "kpiParts", cls: " k-parts", label: "Waiting for parts" },
   { id: "kpiApproval", cls: " k-approval", label: "Waiting for approval" },
+  { id: "kpiNoUpdate", cls: " k-noupdate", label: "No customer update" },
 ];
+
+function overdueSeed(items: QueueItem[], accountId: string | null, limit = 24): number {
+  return items.filter((i) => (!accountId || i.accountId === accountId) && i.status !== "Closed" && (i.seedAgeHours || 0) >= limit).length;
+}
 
 export function summaryCounts(items: QueueItem[], accountId: string | null): number[] {
   const b = openBreakdownFor(items, accountId);
   const status = (s: string) => items.filter((i) => (!accountId || i.accountId === accountId) && i.status === "Converted to WO" && i.workOrder &&
     (WO_STATUSES.includes(i.workOrder.woStatus as any) ? i.workOrder.woStatus : "Waiting for Approval") === s).length;
-  return [b.tickets, b.workOrders, status("Waiting for Parts"), status("Waiting for Approval")];
+  return [b.tickets, b.workOrders, status("Waiting for Parts"), status("Waiting for Approval"), overdueSeed(items, accountId)];
 }
 
 const CODES = ["n", ...WO_STATUSES.map((_s, i) => String(i))];
@@ -23,7 +28,7 @@ const EARLY_TILES_JS = String.raw`<script>(function(){
   try {
     var s = JSON.parse(localStorage.getItem('triage-queue-v1') || 'null');
     if (!s || typeof s !== 'object') return;
-    var d = JSON.parse(document.getElementById('summary-seed').textContent), patches = s.patches || {}, n = [0, 0, 0, 0];
+    var d = JSON.parse(document.getElementById('summary-seed').textContent), patches = s.patches || {}, n = [0, 0, 0, 0, 0];
     var W = ['Waiting for Parts', 'Waiting for Tech', 'Waiting for Approval', 'Tech Assigned', 'Tech Working on It'];
     function code(it){ if (it.status === 'Closed') return 'c'; if (it.status !== 'Converted to WO') return 'n'; if (!it.workOrder) return 'w'; var i = W.indexOf(it.workOrder.woStatus); return String(i < 0 ? 2 : i); }
     function add(c){ if (c === 'c') return; if (c === 'n') { n[0]++; return; } n[1]++; if (c === '0') n[2]++; if (c === '2') n[3]++; }

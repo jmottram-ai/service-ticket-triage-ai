@@ -20,6 +20,8 @@ export function prerenderRows(items: QueueItem[]): string {
       '<a href="' + mapAccountUrl(it.accountId) + '" class="queue-map-link">View account on map</a>' + crmLinkHtml(it.accountId) +
       (wo ? "<span>" + esc(wo.roNumber + " · " + wo.stages[wo.stageIndex]) + "</span>" : "") + "</div></div>" +
       '<div class="queue-side"><span class="queue-kind">' + (wo ? "Work order" : "Ticket") + '</span><span class="q-status ' + CLS[st] + '">' + st + "</span>" +
+      (it.warranty ? '<span class="q-status q-warranty">Warranty</span>' : "") +
+      ((it.seedAgeHours || 0) >= 24 ? '<span class="q-noupdate">No customer update in ' + it.seedAgeHours + ' hours<button type="button" class="small">Send update</button></span>' : "") +
       '<button type="button" class="small queue-close">Close</button></div></li>';
   }).join("");
 }
