@@ -24,23 +24,25 @@ export let UI_HTML = String.raw`<!doctype html>
 <title>__APP_SHORT__ | Jason Mottram</title>
 <meta name="description" content="__APP_DESC__" />
 <link rel="canonical" href="https://triage.jmottram-ai.com/" />
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%231f4e79'/%3E%3Crect x='3' y='3' width='58' height='58' rx='10' fill='none' stroke='%2338bdf8' stroke-width='3'/%3E%3Ctext x='32' y='42' font-family='Arial,sans-serif' font-size='26' font-weight='700' fill='%23ffffff' text-anchor='middle'%3EJM%3C/text%3E%3C/svg%3E" />
+<link rel="icon" href="/favicon.ico?v=4275a831330a" sizes="16x16 32x32 48x48 64x64" />
+<link rel="icon" type="image/svg+xml" href="/favicon.svg?v=96f3561a6133" />
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png?v=4be16716f181" />
 <!-- Open Graph / LinkedIn link preview -->
 <meta property="og:type" content="website" />
 <meta property="og:site_name" content="Jason Mottram · Applied AI Portfolio" />
 <meta property="og:url" content="https://triage.jmottram-ai.com/" />
 <meta property="og:title" content="__APP_SHORT__ | Jason Mottram" />
 <meta property="og:description" content="__APP_DESC__" />
-<meta property="og:image" content="https://triage.jmottram-ai.com/og-preview.png?v=6b6ab5f8231e" />
+<meta property="og:image" content="https://triage.jmottram-ai.com/og-preview.png?v=db7533e9b955" />
 <meta property="og:image:type" content="image/png" />
 <meta property="og:image:width" content="1200" />
 <meta property="og:image:height" content="630" />
-<meta property="og:image:alt" content="Service Coordinator result showing priority, category, and equipment summary" />
+<meta property="og:image:alt" content="Service Coordinator work order showing the work order status, lifecycle stages, and warranty flag" />
 <meta name="twitter:card" content="summary_large_image" />
 <meta name="twitter:title" content="__APP_SHORT__ | Jason Mottram" />
 <meta name="twitter:description" content="__APP_DESC__" />
-<meta name="twitter:image" content="https://triage.jmottram-ai.com/og-preview.png?v=6b6ab5f8231e" />
-<meta name="twitter:image:alt" content="Service Coordinator result showing priority, category, and equipment summary" />
+<meta name="twitter:image" content="https://triage.jmottram-ai.com/og-preview.png?v=db7533e9b955" />
+<meta name="twitter:image:alt" content="Service Coordinator work order showing the work order status, lifecycle stages, and warranty flag" />
 <meta name="author" content="Jason Mottram" />
 <script type="application/ld+json">
 {
@@ -500,6 +502,8 @@ button.ro-create:hover{background:var(--low);filter:brightness(1.08)}
         // Bring open work orders saved by the previous preview in line with the current stage/status mapping.
         Object.keys(store.patches).forEach(function(id){ store.patches[id] = syncSavedWorkOrder(store.patches[id]); });
         store.added = store.added.map(syncSavedWorkOrder);
+        Object.keys(store.patches).forEach(function(id){ store.patches[id] = syncSavedCategory(store.patches[id]); });
+        store.added = store.added.map(syncSavedCategory);
         return store;
       }
     } catch (e) {}
@@ -519,6 +523,15 @@ button.ro-create:hover{background:var(--low);filter:brightness(1.08)}
     var changed = Object.assign({}, w, { stageIndex: nextStage, woStatus: nextStatus });
     if (w.stageName) changed.stageName = ['Intake', 'Estimate', 'Customer Approval', 'Scheduled', 'Invoiced'][nextStage];
     return Object.assign({}, it, { workOrder: changed });
+  }
+  function syncSavedCategory(it){
+    if (!it || typeof it !== 'object') return it;
+    var old = function(x){ return x && x.category === 'Emergency Breakdown' && x.priority !== 'P1'; };
+    if (!old(it.triage) && !old(it.workOrder)) return it;
+    var out = Object.assign({}, it);
+    if (old(it.triage)) out.triage = Object.assign({}, it.triage, { category: 'Repair' });
+    if (old(it.workOrder)) out.workOrder = Object.assign({}, it.workOrder, { category: 'Repair' });
+    return out;
   }
   function saveQueueStore(){
     try { window.localStorage.setItem(QUEUE_KEY, JSON.stringify(queueStore)); } catch (e) {}

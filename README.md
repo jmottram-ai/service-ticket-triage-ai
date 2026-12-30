@@ -29,7 +29,7 @@ That sorting takes time, and it varies by who is on shift. This app does the fir
 | Field | Values |
 |-------|--------|
 | Priority | **P1** Critical (machine down / safety) · **P2** High (degraded or at-risk) · **P3** Normal (quote, warranty, scheduled) · **P4** Low (planning) |
-| Category | Emergency Breakdown · Parts Quote · Warranty · Preventive Maintenance |
+| Category | Emergency Breakdown (machine down) · Repair · Parts Quote · Warranty · Preventive Maintenance |
 | Equipment & Fault Summary | Equipment type, model, unit/serial, hours, and a short summary of the issue |
 | Probable Parts Needed | Synthetic part numbers, descriptions, quantities, and verification notes |
 | Recommended Next Action | Internal next step for the coordinator, dispatcher, or parts counter |
@@ -212,7 +212,7 @@ Hi, this is Mike with Red Cedar Contracting. Our skid steer (unit SS-214, about 
 | Sample | Priority | Category |
 |--------|----------|----------|
 | Skid steer: hydraulic lift cylinder leaking, machine down | P1 | Emergency Breakdown |
-| Standby generator: charging alternator failure alarm | P2 | Emergency Breakdown |
+| Standby generator: charging alternator failure alarm | P2 | Repair |
 | Excavator boom cylinder seal kit quote, possibly backordered | P3 | Parts Quote |
 | Compact track loader final drive: warranty claim inquiry | P3 | Warranty |
 | Forklift fleet: preventive maintenance schedule request | P3 | Preventive Maintenance |

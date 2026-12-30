@@ -317,6 +317,7 @@ export function buildRepairOrder(triage: RoTriageInput | null | undefined, conte
   const lines: RoLine[] = [];
   const laborByCategory: Record<string, string> = {
     "Emergency Breakdown": "Field diagnosis and repair labor (simulated)",
+    "Repair": "Field diagnosis and repair labor (simulated)",
     "Parts Quote": "Parts research and quote preparation (simulated)",
     Warranty: "Warranty inspection and documentation (simulated)",
     "Preventive Maintenance": "Scheduled preventive maintenance labor (simulated)",

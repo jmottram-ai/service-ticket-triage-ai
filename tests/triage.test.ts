@@ -35,7 +35,7 @@ test("sample dataset has 5 synthetic tickets and matches data/sample-tickets.jso
 
 const expected: Record<string, { priority: string; category: string; equipment: string }> = {
   "skid-steer-hydraulic-leak": { priority: "P1", category: "Emergency Breakdown", equipment: "Skid Steer Loader" },
-  "generator-alternator-failure": { priority: "P2", category: "Emergency Breakdown", equipment: "Standby Generator" },
+  "generator-alternator-failure": { priority: "P2", category: "Repair", equipment: "Standby Generator" },
   "backordered-seal-kit-quote": { priority: "P3", category: "Parts Quote", equipment: "Excavator" },
   "warranty-claim-inquiry": { priority: "P3", category: "Warranty", equipment: "Compact Track Loader" },
   "pm-schedule-request": { priority: "P3", category: "Preventive Maintenance", equipment: "Forklift" },

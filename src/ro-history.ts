@@ -39,7 +39,7 @@ interface Job {
 }
 
 const JOBS: Job[] = [
-  { type: "Excavator", prefix: "EX", warranty: false, priority: "P2", category: "Emergency Breakdown", hours: [3200, 7800],
+  { type: "Excavator", prefix: "EX", warranty: false, priority: "P2", category: "Repair", hours: [3200, 7800],
     complaint: "Bucket drifts open and curls slowly under load.",
     cause: "Bucket cylinder piston seal worn through.",
     correction: "Resealed the bucket cylinder, topped off hydraulic oil and tested under load.",
@@ -54,7 +54,7 @@ const JOBS: Job[] = [
     cause: "Loose pin in the auxiliary control connector.",
     correction: "Replaced the connector pin and confirmed steady auxiliary flow.",
     labor: "Warranty diagnosis and repair", parts: [["CON-2210", "Control connector pin kit", 1]] },
-  { type: "Generator", prefix: "GEN", warranty: false, priority: "P2", category: "Emergency Breakdown", hours: [1800, 5200],
+  { type: "Generator", prefix: "GEN", warranty: false, priority: "P2", category: "Repair", hours: [1800, 5200],
     complaint: "Cranks slowly and would not start on the morning check.",
     cause: "Starting battery failed a load test.",
     correction: "Replaced the battery, cleaned the terminals and ran a test start.",

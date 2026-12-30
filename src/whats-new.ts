@@ -8,9 +8,9 @@ export const WHATS_NEW = {
   date: "Dec 30",
   // Add newer release notes above this one, three lines at most.
   notes: [
-    "Repair order stages follow the work order status dropdown and customer approval, and every category in the single-line open ticket bar filters the list.",
-    "Send simulated customer updates the customer can approve or answer, and the next update replies to them. Nothing is actually sent.",
-    "Flag Warranty on a ticket or work order, and picking a new ticket brings the workspace to the top.",
+    "The Warranty label now sits right beside its checkbox on tickets and work orders, with a larger tap area on phones.",
+    "Machines that are still running but need a fix are triaged as Repair; Emergency Breakdown is for machines confirmed down.",
+    "Repair order stages follow the work order status and customer approval, and the browser icon and share image are refreshed.",
   ],
 };
 // ---- End of release notes. ----

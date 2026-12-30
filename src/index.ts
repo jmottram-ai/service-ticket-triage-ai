@@ -143,7 +143,6 @@ export function isWorkersDevHost(hostname: string): boolean {
   return hostname.toLowerCase().endsWith(".workers.dev");
 }
 
-const FAVICON_SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="12" fill="#1f4e79"/><rect x="3" y="3" width="58" height="58" rx="10" fill="none" stroke="#38bdf8" stroke-width="3"/><text x="32" y="42" font-family="Arial,sans-serif" font-size="26" font-weight="700" fill="#ffffff" text-anchor="middle">JM</text></svg>';
 
 interface WorkerEnv {
   ASSETS?: { fetch(request: Request): Promise<Response> };
@@ -191,20 +190,6 @@ export async function handleRequest(request: Request, fetchImpl?: typeof fetch, 
       }),
       url,
       true
-    );
-  }
-  if (url.pathname === "/favicon.ico" && (request.method === "GET" || request.method === "HEAD")) {
-    return decorateResponse(
-      new Response(request.method === "HEAD" ? null : FAVICON_SVG, {
-        status: 200,
-        headers: {
-          "content-type": "image/svg+xml; charset=utf-8",
-          "cache-control": "public, max-age=86400",
-          "strict-transport-security": HSTS_HEADER,
-          "x-content-type-options": "nosniff",
-        },
-      }),
-      url
     );
   }
   const home = await homeScreenResponse(request, url, fetchImpl, env?.HOME_ICONS_SOURCE);

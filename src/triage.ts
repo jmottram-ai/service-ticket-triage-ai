@@ -20,6 +20,7 @@ export type Priority = (typeof PRIORITIES)[number];
 
 export const CATEGORIES = [
   "Emergency Breakdown",
+  "Repair",
   "Parts Quote",
   "Warranty",
   "Preventive Maintenance",
@@ -186,6 +187,7 @@ export function matchSample(text: string): string | undefined {
 function detectCategory(t: string): { category: Category; hits: string[] } {
   const scores: Record<Category, number> = {
     "Emergency Breakdown": 0,
+    "Repair": 0,
     "Parts Quote": 0,
     Warranty: 0,
     "Preventive Maintenance": 0,
@@ -225,8 +227,26 @@ function detectCategory(t: string): { category: Category; hits: string[] } {
   return { category: best, hits };
 }
 
+function confirmedDown(t: string): boolean {
+  // Ignore negated, conditional, and unrelated mentions of downtime.
+  const clauses = t.replace(/\u2019/g, "'").split(/[.!?;,]+/).flatMap((c) => c.split(/\bbut\b/));
+  const patterns = [
+    /\bdown\b/, /\bbreakdown\b/, /\bout of service\b/, /\binoperable\b/,
+    /\bwon'?t (?:start|run|move|hold)\b/, /\bidled?\b/,
+  ];
+  return clauses.some((clause) => {
+    const c = clause
+      .replace(/\b(?:not|isn't|wasn't|aren't|never|no longer) (?:currently )?(?:down|out of service|inoperable)\b/g, " ")
+      .replace(/\b(?:cool(?:ing)?|slow(?:ed|ing)?|write|put|lay|laid|set) down\b/g, " ")
+      .replace(/\b(?:idle|idling)\s+(?:speed|mode|time|rpm)\b/g, " ")
+      .replace(/\b(?:afraid|worried|worry|concerned|may|might|could)\b.*$/, " ")
+      .replace(/\b(?:if|unless|before|when|whether)\b.*$/, " ");
+    return has(c, patterns);
+  });
+}
+
 function detectPriority(t: string, category: Category): { priority: Priority; reason: string } {
-  const down = has(t, [/\bdown\b/, /broke down/, /breakdown/, /out of service/, /inoperable/, /won't (start|run|move|hold)(?!\s+(if|unless|when))/, /idle/]);
+  const down = confirmedDown(t);
   const urgent = has(t, [/asap/, /urgent/, /emergency/, /today/, /immediately/, /right away/]);
   const safety = has(t, [/safety/, /unsafe/, /injur/, /\bfire\b/, /smoke/, /fuel leak/]);
   const degraded = has(t, [/leak/, /alarm/, /noise|grinding|knock/, /pulls to/, /overheat/, /won't hold/, /not charging/, /failure/, /failed/, /dropped to/]);
@@ -307,6 +327,7 @@ function summarizeFault(raw: string, category: Category, eq: TriageResult["equip
   const label = eq.model ? `${eq.type} (${eq.model})` : eq.type;
   const prefix: Record<Category, string> = {
     "Emergency Breakdown": `${label}: `,
+    "Repair": `${label}: `,
     "Parts Quote": `Parts request for ${label}: `,
     Warranty: `Warranty inquiry on ${label}: `,
     "Preventive Maintenance": `Maintenance planning for ${label}: `,
@@ -320,6 +341,9 @@ const SIGNOFF = "\n\nThank you,\nParts & Service Team";
 function nextAction(category: Category, priority: Priority, t: string, parts: ProbablePart[]): string {
   const backordered = /back[ -]?order/.test(t);
   switch (category) {
+    case "Repair":
+      if (priority === "P1") return "Have the unit stopped and inspected promptly for the reported safety issue. Confirm site access and the probable parts.";
+      return "Schedule a diagnostic visit within 1–2 business days. Check parts availability for the probable parts and confirm whether the unit can safely remain in service until then.";
     case "Emergency Breakdown":
       return priority === "P1"
         ? "Dispatch a field technician today. Pre-stage the probable parts on the service truck, confirm site access and contact, and open a work order as machine-down."
@@ -342,6 +366,13 @@ function draftReply(category: Category, priority: Priority, eq: TriageResult["eq
   const machine = eq.type === "Unspecified equipment" ? "your equipment" : `your ${eq.type.toLowerCase()}`;
   let body: string;
   switch (category) {
+    case "Repair":
+      if (priority === "P1") {
+        body = `Thanks for reporting the issue with ${machine}. Please stop using it until our technician has inspected the reported safety issue. We'll follow up shortly with a time window. Could you let us know the best contact on site?`;
+      } else {
+        body = `Thanks for reporting the issue with ${machine}. We'd like to schedule a technician to diagnose it within the next one to two business days. Could you let us know a good time window and the best contact on site?`;
+      }
+      break;
     case "Emergency Breakdown":
       body =
         priority === "P1"
@@ -367,7 +398,7 @@ function missingInfo(raw: string, eq: TriageResult["equipment"], category: Categ
   if (!eq.model) missing.push("Model");
   if (!eq.unitId) missing.push("Serial number / unit ID");
   if (eq.hours === null && category !== "Parts Quote") missing.push("Hour meter reading");
-  if (category === "Emergency Breakdown" && !/(site|jobsite|facility|location|address|center|storage)/i.test(raw)) missing.push("Site location");
+  if ((category === "Emergency Breakdown" || category === "Repair") && !/(site|jobsite|facility|location|address|center|storage)/i.test(raw)) missing.push("Site location");
   return missing;
 }
 
@@ -375,8 +406,13 @@ function missingInfo(raw: string, eq: TriageResult["equipment"], category: Categ
 export function demoTriage(text: string): TriageResult {
   const raw = text.trim();
   const t = norm(raw);
-  const { category, hits } = detectCategory(t);
-  const { priority, reason } = detectPriority(t, category);
+  const detected = detectCategory(t);
+  const hits = detected.hits;
+  const { priority, reason } = detectPriority(t, detected.category);
+  // Only a confirmed down machine is an emergency breakdown.
+  const category: Category = detected.category === "Emergency Breakdown" && !(priority === "P1" && confirmedDown(t))
+    ? "Repair"
+    : detected.category;
   const equipment = detectEquipment(raw);
   const probableParts = detectParts(t, category, raw);
   const confidence = Math.min(0.95, 0.55 + 0.08 * hits.length + (equipment.type !== "Unspecified equipment" ? 0.08 : 0));
@@ -403,7 +439,7 @@ Read the customer's message (a service email, breakdown report, or parts quote r
 
 Rules:
 - priority: P1 = machine down, safety issue, or urgent breakdown; P2 = active fault or failure but equipment not confirmed down, or urgent request; P3 = routine quote, warranty, or service request; P4 = planning or informational request.
-- category must be exactly one of: Emergency Breakdown, Parts Quote, Warranty, Preventive Maintenance.
+- category must be exactly one of: Emergency Breakdown, Repair, Parts Quote, Warranty, Preventive Maintenance. Use Emergency Breakdown only for a P1 machine confirmed down; use Repair for other faults.
 - probableParts: suggest likely parts using the synthetic catalog style (e.g. SK-7781, ALT-150-12). Never invent prices. Use an empty array if no parts apply.
 - recommendedNextAction is for internal staff. customerDraftReply is a professional, concise reply to the customer signed "Parts & Service Team". Do not promise coverage, prices, or arrival times.
 - missingInfo lists details needed to proceed (e.g. serial number, hour meter reading, site location).
@@ -535,7 +571,7 @@ export function normalizeResult(input: unknown): TriageResult {
   return capModelResult({
     priority,
     priorityReason: str(o.priorityReason),
-    category,
+    category: category === "Emergency Breakdown" && priority !== "P1" ? "Repair" : category,
     equipment: {
       type: str(eq.type, "Unspecified equipment") || "Unspecified equipment",
       model: strOrNull(eq.model),

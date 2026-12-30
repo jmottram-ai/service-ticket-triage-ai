@@ -1,5 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { handleRequest } from "../src/index.ts";
 
 test("workers.dev hosts send X-Robots-Tag: noindex on all responses and Link canonical on /", async () => {
@@ -17,9 +18,9 @@ test("/index.html 301-redirects to / and /favicon.ico returns 200", async () => 
   const redir = await handleRequest(new Request("https://triage.jmottram-ai.com/index.html"));
   assert.equal(redir.status, 301);
   assert.equal(redir.headers.get("location"), "/");
-  const fav = await handleRequest(new Request("https://triage.jmottram-ai.com/favicon.ico"));
+  const fav = await handleRequest(new Request("https://triage.jmottram-ai.com/favicon.ico"), undefined, { ASSETS: { fetch: async () => new Response(readFileSync(new URL("../public/favicon.ico", import.meta.url)), { headers: { "content-type": "image/x-icon" } }) } });
   assert.equal(fav.status, 200);
-  assert.match(fav.headers.get("content-type") || "", /image\/svg\+xml/);
+  assert.match(fav.headers.get("content-type") || "", /image\/x-icon/);
 });
 
 test("canonical has no query string, head tags meet length limits, JSON-LD is valid, and Referrer-Policy is strict-origin-when-cross-origin", async () => {
