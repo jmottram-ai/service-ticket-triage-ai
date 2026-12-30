@@ -674,7 +674,7 @@ button.ro-create:hover{background:var(--low);filter:brightness(1.08)}
           var nw = document.createElement('span'); nw.className = 'q-noupdate';
           nw.appendChild(document.createTextNode('No customer update in ' + ageH + ' hour' + (ageH === 1 ? '' : 's')));
           var sb = document.createElement('button'); sb.type = 'button'; sb.className = 'small'; sb.textContent = 'Send update';
-          sb.addEventListener('click', function(ev){ ev.stopPropagation(); if (window.__serviceAlerts) window.__serviceAlerts.fire(it, 'General update'); });
+          sb.addEventListener('click', function(ev){ ev.stopPropagation(); if (window.__serviceAlerts) window.__serviceAlerts.sendUpdate(it); });
           nw.appendChild(sb); side.appendChild(nw);
         }
       }

@@ -88,3 +88,18 @@ test("the served page has simulated alerts, warranty controls, and no phone, ema
   assert.match(html, /class="alert-glyph"[^>]*aria-hidden="true"/);
   assert.equal((html.match(/clickCreateWorkOrder/g) ?? []).length, 2);
 });
+
+test("reply answers use plain templates based on the work order status", async () => {
+  const { buildReplyAnswer } = await import("../src/customer-alerts.ts");
+  const base = { equipment: "Skid Steer Loader · SS-1", woNumber: "RO-100001" };
+  assert.equal(buildReplyAnswer("What's the ETA?", { ...base, woStatus: "Waiting for Parts" }).text,
+    "We're waiting on a part for your Skid Steer Loader. Parts are expected in 3 business days, and we'll contact you to schedule once they arrive. Work order RO-100001.");
+  assert.match(buildReplyAnswer("What's the ETA?", { ...base, woStatus: "Tech Assigned" }).text, /finished within 2 business days/);
+  assert.match(buildReplyAnswer("What's the ETA?", { ...base, woStatus: "Tech Working on It", appointmentDate: "2026-12-30", appointmentWindow: "Morning" }).text, /scheduled for Wednesday, December 30, Morning/);
+  assert.match(buildReplyAnswer("What's the ETA?", { ...base, woStatus: "Complete, waiting to close" }).text, /is ready/);
+  assert.match(buildReplyAnswer("What's the ETA?", { ...base, woStatus: "Waiting for Approval" }).text, /approval of the estimate/);
+  assert.match(buildReplyAnswer("What's the ETA?", { ...base, woStatus: "Completed", closed: true }).text, /complete/);
+  assert.equal(buildReplyAnswer("Please call me", base).text, "Thanks for letting us know. A service advisor will call you today between 2:00 and 4:00 PM ET. Work order RO-100001.");
+  assert.match(buildReplyAnswer("Thanks!", base).text, /^You're welcome\./);
+  assert.doesNotMatch(buildReplyAnswer("What's the ETA?", {}).text, /undefined|null/);
+});

@@ -120,6 +120,58 @@ export function buildAlert(kind: AlertKind, ctx: AlertContext = {}): BuiltAlert 
   return { kind, subject: m.subject, text: m.text, emailText: "[" + m.subject + "] " + m.text };
 }
 
+export interface ReplyContext {
+  equipment?: string | null;
+  woNumber?: string | null;
+  ticketNumber?: string | null;
+  woStatus?: string | null;
+  stageIndex?: number | null;
+  closed?: boolean;
+  appointmentDate?: string | null;
+  appointmentWindow?: string | null;
+}
+
+/**
+ * Plain reply templates for the service team's answer to a customer's quick reply.
+ * Deterministic: the same reply, status and stage always give the same message.
+ */
+export function buildReplyAnswer(reply: string, ctx: ReplyContext = {}): { kind: string; subject: string; text: string; emailText: string } {
+  const eq = equipmentPhrase(ctx.equipment);
+  const wo = woRef(ctx);
+  const woBit = wo ? " Work order " + wo + "." : "";
+  const status = ctx.closed ? "Completed" : String(ctx.woStatus || "");
+  let subject = "Re: your message";
+  let text = "";
+  if (reply === "What's the ET\u0041?") {
+    subject = "About your " + eq;
+    if (status === "Completed") {
+      text = "Service on your " + eq + " is complete." + woBit + " Thank you for your business.";
+    } else if (status === "Complete, waiting to close") {
+      text = "Your " + eq + " is ready. The work is finished, and we'll close the work order shortly." + woBit;
+    } else if (status === "Waiting for Parts") {
+      text = "We're waiting on a part for your " + eq + ". Parts are expected in 3 business days, and we'll contact you to schedule once they arrive." + woBit;
+    } else if (status === "Tech Assigned" || status === "Tech Working on It") {
+      const visit = visitPhrase(ctx.appointmentDate, ctx.appointmentWindow);
+      text = visit
+        ? "Your " + eq + " is scheduled for " + visit + ". We expect the work to be finished by the end of that day." + woBit
+        : "A technician is assigned to your " + eq + ". We expect the work to be finished within 2 business days." + woBit;
+    } else if (status === "Waiting for Tech") {
+      text = "Your " + eq + " is approved and waiting for a technician. We'll send you a date as soon as one is scheduled." + woBit;
+    } else if (status === "Waiting for Approval") {
+      text = "We're waiting for your approval of the estimate for your " + eq + ". Once it's approved, we'll schedule the work and send you a date." + woBit;
+    } else {
+      text = "We're still reviewing your " + eq + " service request. We'll contact you when there's news." + (wo ? " Reference " + wo + "." : "");
+    }
+  } else if (reply === "Please call me") {
+    subject = "We'll call you";
+    text = "Thanks for letting us know. A service advisor will call you today between 2:00 and 4:00 PM ET." + woBit;
+  } else {
+    subject = "Thank you";
+    text = "You're welcome. We'll keep you posted on your " + eq + "." + woBit;
+  }
+  return { kind: "Reply to customer", subject, text, emailText: "[" + subject + "] " + text };
+}
+
 export function channelLabel(pref: CustomerPref | string | null | undefined): string {
   return pref === "Email" || pref === "Both" ? pref : "Text";
 }
@@ -227,7 +279,7 @@ export function formatEt(iso: string | number | Date): string {
 export function customerAlertsClientScript(): string {
   const fns = [
     equipmentPhrase, visitPhrase, woRef, fill, buildAlert, channelLabel, hoursSince, warningLabel,
-    isOverdue, appointmentStamp, alertForAction, formatEt,
+    isOverdue, appointmentStamp, alertForAction, formatEt, buildReplyAnswer,
   ];
   return [
     "var ALERT_KINDS = " + JSON.stringify(ALERT_KINDS) + ";",

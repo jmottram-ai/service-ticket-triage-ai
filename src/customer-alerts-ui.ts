@@ -227,6 +227,32 @@ export const CUSTOMER_ALERTS_JS = String.raw`(function(){
     alertQueue.push(alert);
     pumpAlerts();
   }
+  // Send customer update: answer the customer's latest quick reply once, otherwise send the normal update.
+  function sendCustomerUpdate(it){
+    var pending = it && queueStore.replies[it.id];
+    if (!pending || pending.answered || !pending.text) { fireAlert(it, 'General update'); return; }
+    var live = findQueueItem(it.id) || it;
+    var wo = live.workOrder || {};
+    var built = buildReplyAnswer(pending.text, {
+      equipment: wo.equipment || (live.triage && live.triage.equipment && live.triage.equipment.type) || '',
+      woNumber: wo.roNumber || '', ticketNumber: live.id,
+      woStatus: wo.woStatus || null, stageIndex: wo.stageIndex, closed: live.status === 'Closed',
+      appointmentDate: wo.appointmentDate || null, appointmentWindow: wo.appointmentWindow || null
+    });
+    pending.answered = true;
+    var channel = channelLabel(prefOf(live));
+    logUpdate(live, { kind: built.kind, side: 'Service team', channel: channel, at: new Date().toISOString(), text: channel === 'Email' ? built.emailText : built.text, simulated: true });
+    saveQueueStore();
+    enqueueAlert({ itemId: live.id, kind: built.kind, channel: channel, text: built.text, emailText: built.emailText, approvalOpen: false });
+    renderCustomerChrome();
+  }
+  function sideOf(e){
+    if (e.side) return e.side;
+    return e.kind === 'Customer reply' || e.kind === 'Estimate approved' ? 'Customer' : 'Service team';
+  }
+  function logLine(e){
+    return '<li><b>' + sideOf(e) + '</b> · ' + e.kind + ' · ' + e.channel + ' · ' + formatEt(e.at) + '<span class="sim-tag">Simulated</span><div>' + String(e.text || '').replace(/</g,'&lt;') + '</div></li>';
+  }
   function fireAlert(it, kind){
     if (!it || !kind) return;
     var built = buildAlert(kind, ctxOf(it));
@@ -251,7 +277,9 @@ export const CUSTOMER_ALERTS_JS = String.raw`(function(){
   function customerReply(id, reply){
     var it = findQueueItem(id);
     if (!it) return;
-    logUpdate(it, { kind: 'Customer reply', channel: channelLabel(prefOf(it)), at: new Date().toISOString(), text: reply, simulated: true });
+    // Remember the latest unanswered reply so the next Send customer update answers it.
+    queueStore.replies[id] = { text: reply, answered: false };
+    logUpdate(it, { kind: 'Customer reply', side: 'Customer', channel: channelLabel(prefOf(it)), at: new Date().toISOString(), text: reply, simulated: true });
     renderCustomerChrome();
   }
   function approveEstimate(id){
@@ -287,7 +315,7 @@ export const CUSTOMER_ALERTS_JS = String.raw`(function(){
     else {
       html += '<ol>';
       list.forEach(function(e){
-        html += '<li><b>' + e.kind + '</b> · ' + e.channel + ' · ' + formatEt(e.at) + '<span class="sim-tag">Simulated</span><div>' + String(e.text || '').replace(/</g,'&lt;') + '</div></li>';
+        html += logLine(e);
       });
       html += '</ol>';
     }
@@ -328,7 +356,7 @@ export const CUSTOMER_ALERTS_JS = String.raw`(function(){
     var wrap = document.createElement('span'); wrap.className = 'q-noupdate';
     wrap.appendChild(document.createTextNode(warningLabel(ageHoursOf(it))));
     var btn = document.createElement('button'); btn.type = 'button'; btn.className = 'small'; btn.textContent = 'Send update';
-    btn.addEventListener('click', function(e){ e.stopPropagation(); fireAlert(it, 'General update'); });
+    btn.addEventListener('click', function(e){ e.stopPropagation(); sendCustomerUpdate(it); });
     wrap.appendChild(btn);
     return wrap;
   }
@@ -341,8 +369,8 @@ export const CUSTOMER_ALERTS_JS = String.raw`(function(){
     $('woWarranty').addEventListener('change', function(){ setWarranty($('woWarranty').checked); });
     $('ticketPref').addEventListener('change', function(){ setPref($('ticketPref').value); });
     $('woPref').addEventListener('change', function(){ setPref($('woPref').value); });
-    $('ticketSendUpdate').addEventListener('click', function(){ var it = currentItem(); if (it) fireAlert(it, 'General update'); });
-    $('woSendUpdate').addEventListener('click', function(){ var it = currentItem(); if (it) fireAlert(it, 'General update'); });
+    $('ticketSendUpdate').addEventListener('click', function(){ var it = currentItem(); if (it) sendCustomerUpdate(it); });
+    $('woSendUpdate').addEventListener('click', function(){ var it = currentItem(); if (it) sendCustomerUpdate(it); });
     $('woSaveAppt').addEventListener('click', saveAppointment);
     $('woTech').addEventListener('change', saveTech);
     $('woOnTheWay').addEventListener('click', function(){
@@ -424,7 +452,7 @@ export const CUSTOMER_ALERTS_JS = String.raw`(function(){
       var ticketLog = $('custLogTicket');
       if (ticketLog) {
         var list = queueStore.updates[it.id] || [];
-        ticketLog.innerHTML = '<h3>Customer updates</h3>' + (list.length ? '<ol>' + list.map(function(e){ return '<li><b>' + e.kind + '</b> · ' + e.channel + ' · ' + formatEt(e.at) + '<span class="sim-tag">Simulated</span><div>' + String(e.text||'').replace(/</g,'&lt;') + '</div></li>'; }).join('') + '</ol>' : '<p class="muted">No customer updates yet.</p>');
+        ticketLog.innerHTML = '<h3>Customer updates</h3>' + (list.length ? '<ol>' + list.map(logLine).join('') + '</ol>' : '<p class="muted">No customer updates yet.</p>');
       }
     }
     renderBoard();
@@ -502,7 +530,7 @@ export const CUSTOMER_ALERTS_JS = String.raw`(function(){
   document.addEventListener('keydown', function(e){ if (e.key === 'Escape' && showing) closeAlert(); });
 
   window.__serviceAlerts = {
-    fire: fireAlert, approve: approveEstimate, overdueCount: overdueCount, overdueOf: overdueOf, ageHoursOf: ageHoursOf, warrantyOf: warrantyOf,
+    fire: fireAlert, sendUpdate: sendCustomerUpdate, approve: approveEstimate, overdueCount: overdueCount, overdueOf: overdueOf, ageHoursOf: ageHoursOf, warrantyOf: warrantyOf,
     snap: snap, maybeAlert: maybeAlert, queueStore: function(){ return queueStore; }
   };
 
